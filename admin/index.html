@@ -99,7 +99,7 @@
             if (!user) {
                 localStorage.removeItem('_user_role'); // Limpiamos caché si cerró sesión
                 setStatus('No autenticado', 'Redirigiendo al inicio de sesión...');
-                setTimeout(() => { window.location.href = '/login.html'; }, 900); // <-- Ojo con la ruta origen
+                setTimeout(() => { window.location.href = '../login.html'; }, 900);
                 return;
             }
 
@@ -127,7 +127,7 @@
             } catch (err) {
                 console.error('Error verificando rol:', err);
                 setStatus('Error', 'No se pudo comprobar el rol.');
-                setTimeout(() => { window.location.href = '/login.html'; }, 2000);
+                setTimeout(() => { window.location.href = '../login.html'; }, 2000);
             }
         });
     </script>

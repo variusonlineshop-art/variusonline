@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Módulo de Devolución - Logística Varius</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background-color: #f8fafc;
+      }
+      .glass-header {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(14px);
+      }
+      .premium-shadow {
+        box-shadow:
+          0 10px 30px -5px rgba(0, 0, 0, 0.04),
+          0 4px 12px -5px rgba(0, 0, 0, 0.02);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .modal-emerald-style {
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        box-shadow:
+          0 20px 50px -12px rgba(0, 0, 0, 0.1),
+          0 0 15px rgba(16, 185, 129, 0.1);
+      }
+      /* --- Estética unificada de tarjetas de productos y miniaturas --- */
+      .historial-prod-thumb,
+      .producto-card-img {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 1rem;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        background-color: #f8fafc;
+        flex-shrink: 0;
+      }
+      .historial-fallback-thumb,
+      .fallback-img-box {
+        width: 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f1f5f9;
+        color: #94a3b8;
+        border-radius: 1rem;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        flex-shrink: 0;
+      }
+      .historial-producto-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      /* --- Tarjeta de Devolución Estilizada --- */
+      .producto-item-card {
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 2rem;
+        padding: 1.25rem;
+        box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+        transition: all 0.3s ease;
+      }
+      .producto-item-card.card-selected-lote {
+        border-color: #10b981;
+        box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.15);
+        background-color: #f9fafb;
+      }
+      .producto-card-row-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .producto-card-content-col {
+        flex: 1;
+        min-width: 0;
+      }
+      .action-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+        align-items: center;
+      }
+      .action-grid select {
+        width: 100%;
+        padding: 0.65rem 0.85rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: #334155;
+        outline: none;
+      }
+      .action-grid select:focus {
+        border-color: #10b981;
+        background-color: #ffffff;
+      }
+      /* --- Botones de Cantidad Estilizados --- */
+      .qty-btn {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background-color: #cdb4ff;
+        color: #5b21b6;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+      }
+      .qty-btn:hover {
+        background-color: #bc99ff;
+        transform: scale(1.05);
+      }
+      .qty-btn:active {
+        transform: scale(0.95);
+      }
+
+      .actions-locked,
+      .note-locked {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .notes-container {
+        position: relative;
+        margin-top: 0.75rem;
+        display: flex;
+        align-items: center;
+      }
+      .notes-container input {
+        width: 100%;
+        padding: 0.65rem 0.85rem 0.65rem 2.25rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #475569;
+        outline: none;
+      }
+      .notes-container input:focus {
+        border-color: #10b981;
+        background-color: #ffffff;
+      }
+      .note-icon {
+        position: absolute;
+        left: 0.85rem;
+        color: #94a3b8;
+        font-size: 0.85rem;
+      }
+      .btn-clear-note {
+        position: absolute;
+        right: 0.75rem;
+        background: none;
+        border: none;
+        color: #cbd5e1;
+        cursor: pointer;
+      }
+      .btn-clear-note:hover {
+        color: #ef4444;
+      }
+
+      /* --- Comportamiento del Acordeón de Filtros --- */
+      .panel-filtros-content {
+        max-height: 0;
+        overflow: hidden;
+        transition:
+          max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 0.3s ease;
+        opacity: 0;
+      }
+      .filtros-acordeon-wrapper.abierto .panel-filtros-content {
+        max-height: 400px;
+        opacity: 1;
+      }
+      .filtros-acordeon-wrapper.abierto .icon-flecha {
+        transform: rotate(180deg);
+      }
+      .icon-flecha {
+        transition: transform 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Header Unificado -->
+    <header
+      class="glass-header border-b border-slate-100 p-6 flex items-center justify-center sticky top-0 z-50"
+    >
+      <div
+        class="bg-white px-8 py-4 rounded-[2rem] border border-slate-200/80 shadow-sm flex items-center justify-between w-full max-w-4xl"
+      >
+        <button
+          onclick="location.replace('inventory.html')"
+          class="w-11 h-11 bg-white hover:bg-emerald-500 hover:text-white text-slate-700 rounded-2xl flex items-center justify-center transition-all shadow-sm border border-slate-200/60 active:scale-90 font-bold group cursor-pointer"
+          title="Regresar"
+        >
+          <i
+            class="fa-solid fa-arrow-left text-sm transition-transform group-hover:-translate-x-0.5"
+          ></i>
+        </button>
+        <div class="text-center">
+          <h1
+            class="text-slate-800 font-black tracking-tight text-base uppercase"
+          >
+            Módulo de Devolución
+          </h1>
+          <p
+            class="text-[9px] text-slate-400 font-bold tracking-[0.25em] uppercase mt-0.5"
+          >
+            Logística Varius Online
+          </p>
+        </div>
+        <div class="w-11"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl mx-auto w-full p-5 pb-32 space-y-6">
+      <!-- Sección 1: Responsable (Espacios compactados) -->
+      <section
+        class="bg-white p-6 rounded-[2.5rem] border border-slate-200/80 shadow-sm animate-fade-in space-y-4"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[11px] font-black shadow-lg"
+            >1</span
+          >
+          <h3
+            class="text-slate-800 font-black text-[12px] uppercase tracking-[0.2em]"
+          >
+            Responsable
+          </h3>
+        </div>
+
+        <div class="space-y-1.5">
+          <label
+            for="select-motorizado"
+            class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+            >Seleccionar Motorizado:</label
+          >
+          <div class="relative">
+            <select
+              id="select-motorizado"
+              class="w-full h-14 bg-slate-50 border border-slate-200/60 rounded-[1.5rem] px-6 pr-12 text-sm font-bold text-slate-700 outline-none appearance-none cursor-pointer focus:border-emerald-500 transition-all"
+            >
+              <option value="">Cargando motorizados...</option>
+            </select>
+            <div
+              class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-slate-400"
+            >
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 pt-1">
+          <div
+            class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between"
+          >
+            <span
+              class="text-[10px] font-bold text-slate-400 uppercase tracking-wider"
+              >Tipo:</span
+            >
+            <span
+              id="tipo-motorizado"
+              class="text-xs font-black text-slate-700 uppercase bg-white px-3 py-1 rounded-xl border border-slate-200/60 shadow-sm"
+              >N/A</span
+            >
+          </div>
+          <div
+            class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between"
+          >
+            <span
+              class="text-[10px] font-bold text-slate-400 uppercase tracking-wider"
+              >Teléfono:</span
+            >
+            <span
+              id="tel-motorizado"
+              class="text-xs font-black text-slate-700 font-mono bg-white px-3 py-1 rounded-xl border border-slate-200/60 shadow-sm"
+              >N/A</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección de Posesiones y Cola de Procesamiento -->
+      <div class="posesiones-section-container space-y-4">
+        <div id="lista-productos-asignados" class="space-y-4"></div>
+
+        <div
+          id="container-btn-lote"
+          class="container-btn-lote"
+          style="display: none"
+        >
+          <button
+            id="btn-procesar-lote"
+            class="w-full h-16 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[1.75rem] font-black uppercase tracking-[0.2em] shadow-xl shadow-emerald-200 active:scale-95 transition-all flex items-center justify-center gap-3"
+          >
+            <i class="fa-solid fa-boxes-packing text-lg"></i>
+            Procesar Devolución de
+            <span
+              class="bg-white/25 text-white px-3 py-1 rounded-xl text-xs font-mono font-black shadow-inner"
+            >
+              <span id="count-lote">0</span>
+            </span>
+            Items
+          </button>
+        </div>
+      </div>
+
+      <!-- Acordeón de Filtros Estilizado con Degradado Rosa/Púrpura -->
+      <div
+        class="filtros-acordeon-wrapper bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 backdrop-blur-xl p-6 rounded-[2.5rem] shadow-sm border border-pink-200/50"
+      >
+        <button
+          type="button"
+          id="btn-toggle-filtros"
+          class="w-full flex items-center justify-between text-slate-800 font-black text-xs uppercase tracking-wider cursor-pointer"
+        >
+          <span class="flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-pink-500"></i> Filtrar Historial
+          </span>
+          <div class="flex items-center gap-3">
+            <span
+              id="badge-filtros-activos"
+              class="px-2.5 py-0.5 bg-pink-500 text-white text-[9px] font-black rounded-lg uppercase tracking-wider"
+              style="display: none"
+              >0 activos</span
+            >
+            <i class="fa-solid fa-chevron-down icon-flecha text-slate-400"></i>
+          </div>
+        </button>
+        <div
+          id="panel-filtros"
+          class="panel-filtros-content pt-4 mt-4 border-t border-pink-200/40"
+        >
+          <div class="panel-filtros-inner">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div class="space-y-1">
+                <label
+                  for="filter-motorizado"
+                  class="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1"
+                  ><i class="fa-solid fa-motorcycle text-slate-400"></i>
+                  Motorizado</label
+                >
+                <select
+                  id="filter-motorizado"
+                  class="w-full h-12 bg-white border border-slate-200/80 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none"
+                >
+                  <option value="">Todos los motorizados</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label
+                  for="filter-producto"
+                  class="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1"
+                  ><i class="fa-solid fa-box text-slate-400"></i>
+                  Producto</label
+                >
+                <select
+                  id="filter-producto"
+                  class="w-full h-12 bg-white border border-slate-200/80 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none"
+                >
+                  <option value="">Todos los productos</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label
+                  for="filter-concepto"
+                  class="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1"
+                  ><i
+                    class="fa-solid fa-triangle-exclamation text-slate-400"
+                  ></i>
+                  Concepto</label
+                >
+                <select
+                  id="filter-concepto"
+                  class="w-full h-12 bg-white border border-slate-200/80 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none"
+                >
+                  <option value="">Todos los conceptos</option>
+                  <option value="Mal estado">⚠️ Mal estado</option>
+                  <option value="Roto">💥 Roto</option>
+                  <option value="No funciona">🔌 No funciona</option>
+                  <option value="Devolución de cliente">
+                    👤 Cancelado por Cliente
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end mt-4">
+              <button
+                id="btn-reset-filters"
+                class="px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-600 rounded-xl font-bold text-xs shadow-sm border border-slate-200/80 flex items-center gap-2 transition-all cursor-pointer"
+                title="Limpiar Filtros"
+              >
+                <i class="fa-solid fa-filter-circle-xmark text-rose-500"></i>
+                Limpiar Filtros
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección Historial de Devoluciones Rediseñada -->
+      <section
+        class="w-full p-6 sm:p-8 rounded-[2.5rem] bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 backdrop-blur-md border border-pink-200/60 shadow-sm animate-fade-in space-y-6 font-sans"
+      >
+        <!-- Cabecera de la Sección -->
+        <div
+          class="flex items-center justify-between border-b border-pink-200/40 pb-4"
+        >
+          <h3
+            class="text-slate-800 font-black text-sm uppercase tracking-wider flex items-center gap-2.5"
+          >
+            <div
+              class="w-8 h-8 rounded-xl bg-purple-500 text-white flex items-center justify-center shadow-sm"
+            >
+              <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+            </div>
+            Historial de Devoluciones
+          </h3>
+          <span
+            class="px-3 py-1 bg-white/80 text-purple-700 rounded-xl text-[9px] font-black uppercase tracking-widest border border-pink-200 shadow-sm"
+          >
+            Registro Activo
+          </span>
+        </div>
+
+        <!-- Contenedor de la Tabla con Estética Fluida -->
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full text-left border-collapse">
+            <tbody
+              id="tabla-devoluciones-body"
+              class="divide-y divide-pink-100/40 text-xs font-medium text-slate-700"
+            >
+              <!-- Los registros dinámicos se inyectarán aquí -->
+              <tr>
+                <td
+                  colspan="6"
+                  class="text-center py-10 text-slate-400 font-bold uppercase tracking-wider text-[10px] bg-white/40 rounded-2xl"
+                >
+                  <i
+                    class="fa-solid fa-box-open text-xl mb-2 block opacity-40"
+                  ></i>
+                  No hay devoluciones registradas localmente.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="../assets/js/devolucion.js"></script>
+  </body>
+</html>

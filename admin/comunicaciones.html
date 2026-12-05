@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Comunicaciones & Catálogos VIP — VariUs</title>
+    <link rel="icon" type="image/png" href="../assets/img/favicon.png" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="../assets/css/presence.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+
+  <body>
+    <input
+      id="nav-toggle"
+      type="checkbox"
+      class="nav-toggle"
+      aria-hidden="true"
+    />
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <label for="nav-toggle" class="hamburger" aria-hidden="true">
+          <span class="hamburger-box"
+            ><span class="hamburger-inner"></span
+          ></span>
+        </label>
+        <a class="brand" href="./" aria-label="Dashboard">
+          <img src="assets/img/logo.png" alt="Varius" width="14%" />
+          <span class="brand-text">VARIUS</span>
+        </a>
+      </div>
+      <div class="top-search">
+        <div
+          id="presence-pill"
+          class="presence-pill offline"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="dot"></span>
+          <span class="label">Desconectado</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sidebar contenedor inyectado por sidebar-loader.js -->
+    <div id="app-sidebar"></div>
+
+    <!-- Main content: SECCIÓN COMUNICACIONES VIP INDependiente -->
+    <main class="main">
+      <div
+        class="px-6 py-8 space-y-8 font-sans antialiased"
+        style="text-rendering: optimizeLegibility"
+      >
+        <!-- Cabecera del Panel -->
+        <div
+          class="w-full bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/70 backdrop-blur-md p-5 rounded-[2.5rem] shadow-xl flex flex-col gap-4 text-slate-800"
+        >
+          <div
+            class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-pink-200/50 pb-3 gap-4"
+          >
+            <div class="flex items-center gap-4">
+              <a
+                href="administrador.html"
+                class="w-8 h-8 rounded-full bg-white/70 hover:bg-white text-slate-700 flex items-center justify-center transition-all active:scale-90 no-underline shadow-sm border border-pink-200/60"
+                title="Volver al Panel Principal"
+              >
+                <i class="fa-solid fa-arrow-left text-xs"></i>
+              </a>
+              <div>
+                <h3
+                  class="text-[10px] font-black uppercase tracking-widest text-pink-600"
+                >
+                  VariUs Comunicaciones
+                </h3>
+                <h1
+                  class="text-base font-black uppercase tracking-tight mt-0.5 text-slate-900"
+                >
+                  Panel de Suscripciones & Catálogos VIP
+                </h1>
+              </div>
+            </div>
+
+            <div
+              class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto"
+            >
+              <div
+                id="progresoEnvioContenedor"
+                class="hidden w-full sm:w-60 bg-white/80 backdrop-blur-sm p-2.5 rounded-xl border border-pink-200/60 shadow-sm transition-all duration-300"
+              >
+                <div class="flex justify-between items-center mb-1">
+                  <span
+                    id="textoTelemetriaWorker"
+                    class="text-[8px] font-black uppercase tracking-wider text-slate-600 truncate max-w-[170px]"
+                    >Preparando mezcla...</span
+                  >
+                </div>
+                <div
+                  class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"
+                >
+                  <div
+                    id="progresoEnvioBarra"
+                    class="bg-emerald-500 h-full transition-all duration-300"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="btnEnviarBoletinMasivo"
+                onclick="window.dispararFlujoEnvioMasivo()"
+                class="group w-full sm:w-auto h-10 px-5 bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-500/20 transition-all duration-200 active:scale-[0.97] flex items-center justify-center gap-2 cursor-pointer select-none"
+              >
+                <i
+                  class="fa-solid fa-paper-plane text-[10px] group-hover:translate-x-1 group-hover:-translate-y-0.5 transition-transform duration-200"
+                ></i>
+                <span>Disparar Boletín Masivo</span>
+              </button>
+            </div>
+          </div>
+
+<!-- 🤖 SECCIÓN: SELECTOR POR INTELIGENCIA ARTIFICIAL (CON MENÚ DE PRESETS) -->
+<div class="border border-purple-200 bg-gradient-to-r from-purple-50/60 via-white to-purple-50/40 rounded-[2.5rem] p-6 shadow-sm mb-6 transition-all duration-300 relative">
+  <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+
+    <!-- Título e Icono de la IA -->
+    <div class="flex items-center gap-3 flex-shrink-0 w-full lg:w-auto">
+      <div class="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20 flex-shrink-0">
+        <i class="fa-solid fa-wand-magic-sparkles text-sm animate-pulse"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black uppercase tracking-widest text-purple-900">Selector por IA</span>
+          <span id="ia-contador-badge-lila" class="bg-slate-900 text-slate-400 border border-slate-800 font-black text-xs px-2.5 py-0.5 rounded-lg uppercase min-w-[26px] text-center shadow-inner transition-all duration-200">
+            0
+          </span>
+        </div>
+        <p class="text-[10px] font-semibold text-slate-500 tracking-tight">Filtra y marca automáticamente con lenguaje natural</p>
+      </div>
+    </div>
+
+    <!-- Input del Prompt y Botón Desplegable de Sugerencias -->
+    <div class="flex-1 w-full max-w-2xl mx-auto relative">
+      <div class="relative flex items-center">
+        <i class="fa-solid fa-brain absolute left-4 text-purple-500 text-sm pointer-events-none"></i>
+
+        <input
+          type="text"
+          id="promptFiltroMasivoIA"
+          placeholder="Ej: Selecciona a las mujeres que viven en Carabobo o mayores de 30 años..."
+          class="w-full h-12 pl-11 pr-12 bg-white border-2 border-purple-200 rounded-2xl text-sm font-bold text-slate-800 focus:outline-none focus:border-purple-600 focus:ring-4 focus:ring-purple-500/10 transition-all shadow-sm placeholder:text-slate-400 placeholder:font-normal placeholder:text-xs"
+        />
+
+        <!-- 🌟 Botón para desplegar los 15 Auto-Prompts -->
+        <button
+          type="button"
+          onclick="window.toggleMenuPresetsIA()"
+          class="absolute right-3 w-8 h-8 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-700 flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-95"
+          title="Ver Auto-Prompts sugeridos"
+        >
+          <i class="fa-solid fa-list-ul text-xs"></i>
+        </button>
+
+        <div id="ia-spinner-espera" class="absolute right-12 hidden items-center gap-2 text-purple-600 text-xs font-bold">
+          <i class="fa-solid fa-circle-notch animate-spin text-sm"></i>
+        </div>
+      </div>
+
+      <!-- 📋 Menú Desplegable con los 15 Auto-Prompts (Oculto por defecto) -->
+      <div
+        id="menuPresetsIA"
+        class="hidden absolute left-0 right-0 mt-2 bg-white border-2 border-purple-100 rounded-2xl shadow-xl z-50 p-3 max-h-72 overflow-y-auto style-scrollbar animate-in fade-in zoom-in-95"
+      >
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-purple-50 px-2">
+          <span class="text-[10px] font-black text-purple-900 uppercase tracking-widest">
+            <i class="fa-solid fa-bolt text-purple-600 mr-1"></i> Sugerencias Inteligentes (15 Presets)
+          </span>
+          <span class="text-[9px] font-bold text-slate-400">Haz clic para seleccionar</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5" id="lista-presets-container">
+          <!-- Se inyectarán dinámicamente mediante JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Botones de Acción (Auto-Marcar y Desmarcar) -->
+    <div class="flex items-center gap-2.5 flex-shrink-0 w-full lg:w-auto justify-end">
+      <button
+        type="button"
+        onclick="window.desmarcarCoincidenciasFiltroIA()"
+        class="h-11 px-4 bg-white hover:bg-slate-100 text-slate-600 border-2 border-slate-200 font-black text-xs uppercase tracking-wider rounded-2xl shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+      >
+        <i class="fa-solid fa-rotate-left text-xs"></i>
+        <span>Desmarcar</span>
+      </button>
+
+      <button
+        type="button"
+        id="btn-ejecutar-filtro-ia"
+        onclick="window.ejecutarFiltroAutomaticoIA()"
+        class="h-11 px-5 bg-purple-600 hover:bg-purple-700 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-md shadow-purple-500/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+      >
+        <i class="fa-solid fa-bolt text-xs"></i>
+        <span>Auto-Marcar</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+        </div>
+
+        <!-- Acordeones y Tablas -->
+        <div class="w-full space-y-4 font-sans">
+          <!-- Suscriptores -->
+          <div
+            class="border border-slate-200/80 bg-white rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300"
+          >
+            <!-- 🏁 Cabecera del Acordeón Sincronizada -->
+            <div
+              class="w-full flex flex-col md:flex-row items-center justify-between p-6 bg-slate-50/40 hover:bg-slate-50 transition-all border-b border-gray-100 gap-4 text-left"
+            >
+              <!-- Izquierda: Título y contador dinámico -->
+              <div
+                onclick="
+                  window.toggleAcordeonComunicaciones('acordeonSuscriptores')
+                "
+                class="flex items-center gap-2.5 cursor-pointer select-none flex-shrink-0"
+              >
+                <span class="flex h-2 w-2 relative">
+                  <span
+                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"
+                  ></span>
+                  <span
+                    class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"
+                  ></span>
+                </span>
+                <div class="flex items-center gap-2">
+                  <i
+                    class="fa-solid fa-users text-sm text-emerald-500 flex-shrink-0"
+                  ></i>
+                  <span
+                    class="text-slate-800 font-black text-xs uppercase tracking-widest leading-none"
+                  >
+                    Audiencia Premium Suscrita
+                  </span>
+                  <span
+                    id="contadorSuscriptoresDinamico"
+                    class="bg-indigo-50 text-indigo-600 text-xs font-black px-2.5 py-0.5 rounded-lg border border-indigo-100 shadow-sm"
+                    >0</span
+                  >
+                </div>
+              </div>
+
+              <!-- 🔍 Centro: Buscador y Coincidencias (Calclavado a Leads) -->
+              <div
+                class="flex items-center gap-3 flex-1 max-w-xl mx-2"
+                onclick="event.stopPropagation()"
+              >
+                <div class="relative w-full">
+                  <span
+                    class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"
+                  >
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                  </span>
+                  <input
+                    type="text"
+                    id="inputBuscadorVIP"
+                    placeholder="Busca por nombre, sexo, edad, email, región o categoría..."
+                    class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-purple-500 transition-all shadow-inner placeholder:text-slate-400 placeholder:font-normal placeholder:text-xs"
+                  />
+                </div>
+                <div
+                  class="px-3 py-1.5 bg-purple-50 border border-purple-100 rounded-xl text-[10px] font-black text-purple-700 uppercase tracking-wider shadow-sm flex-shrink-0 whitespace-nowrap"
+                >
+                  <span
+                    >Coincidencias:
+                    <strong
+                      id="coincidenciasVIPCount"
+                      class="text-purple-900 font-black text-xs font-mono"
+                      >0</strong
+                    ></span
+                  >
+                </div>
+              </div>
+
+              <!-- Derecha: Etiquetas de Activos/Bajas y Botón Circular -->
+              <div class="flex items-center gap-3 flex-shrink-0 select-none">
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-black text-emerald-700 uppercase tracking-widest shadow-sm"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Activos:
+                  <span
+                    id="badgeCountActivos"
+                    class="font-mono text-emerald-900 text-xs font-black ml-0.5"
+                    >0</span
+                  >
+                </span>
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 border border-rose-200 text-[10px] font-black text-rose-700 uppercase tracking-widest shadow-sm"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Bajas:
+                  <span
+                    id="badgeCountBajas"
+                    class="font-mono text-rose-900 text-xs font-black ml-0.5"
+                    >0</span
+                  >
+                </span>
+
+                <button
+                  type="button"
+                  onclick="
+                    window.toggleAcordeonComunicaciones('acordeonSuscriptores')
+                  "
+                  class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-all active:scale-95 shadow-sm outline-none"
+                  title="Abrir / Cerrar Acordeón"
+                >
+                  <i
+                    id="flechaAcordeonSuscriptores"
+                    class="fa-solid fa-chevron-down text-xs transition-transform duration-300"
+                  ></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cuerpo del Acordeón -->
+            <div
+              id="acordeonSuscriptores"
+              class="hidden transition-all duration-300 bg-white/50 p-6 border-t border-gray-50"
+            >
+              <div id="tablaSuscriptoresDinamicos" class="w-full"></div>
+            </div>
+          </div>
+
+          <!-- Leads -->
+          <div
+            class="border border-slate-200/80 bg-white rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300"
+          >
+            <div
+              class="w-full flex flex-col md:flex-row items-center justify-between p-6 bg-slate-50/40 hover:bg-slate-50 transition-all border-b border-gray-100 gap-4 text-left"
+            >
+              <!-- 1. Título y Indicador (Izquierda) -->
+              <div
+                onclick="
+                  window.toggleAcordeonComunicaciones('acordeonClientes')
+                "
+                class="flex items-center gap-2.5 cursor-pointer select-none flex-shrink-0"
+              >
+                <span class="flex h-2 w-2 relative">
+                  <span
+                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"
+                  ></span>
+                  <span
+                    class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"
+                  ></span>
+                </span>
+                <div class="flex items-center gap-2">
+                  <i
+                    class="fa-solid fa-address-card text-sm text-purple-600 flex-shrink-0"
+                  ></i>
+                  <span
+                    class="text-slate-800 font-black text-xs uppercase tracking-widest leading-none"
+                  >
+                    Clientes Registrados (Leads)
+                  </span>
+                </div>
+              </div>
+
+              <!-- 2. Barra de Búsqueda y Coincidencias en Posición Central -->
+              <div
+                class="flex items-center gap-3 flex-1 max-w-xl mx-2"
+                onclick="event.stopPropagation()"
+              >
+                <div class="relative w-full">
+                  <span
+                    class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400"
+                  >
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                  </span>
+                  <input
+                    type="text"
+                    id="inputBuscadorClientesUnicos"
+                    placeholder="Buscar por nombre, región, email, sexo, teléfono, vendedor..."
+                    class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-purple-500 transition-all shadow-inner placeholder:text-slate-400 placeholder:font-normal placeholder:text-xs"
+                  />
+                </div>
+                <div
+                  class="px-3 py-1.5 bg-purple-50 border border-purple-100 rounded-xl text-[10px] font-black text-purple-700 uppercase tracking-wider shadow-sm flex-shrink-0 whitespace-nowrap"
+                >
+                  <span
+                    >Coincidencias:
+                    <strong
+                      id="contadorCoincidenciasClientes"
+                      class="text-purple-900 font-black text-xs font-mono"
+                      >0</strong
+                    ></span
+                  >
+                </div>
+              </div>
+
+              <!-- 3. Contador Total y Botón Circular -->
+<div class="flex items-center gap-3 flex-shrink-0 select-none">
+  <!-- 📊 Botón de Estadísticas por Región (antes del badge de Total Leads) -->
+  <button
+    type="button"
+    onclick="event.stopPropagation(); window.abrirModalEstadisticasLeads();"
+    class="group w-8 h-8 rounded-full bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 hover:border-purple-600 flex items-center justify-center cursor-pointer transition-all duration-200 active:scale-95 shadow-sm outline-none"
+    title="Estadísticas de leads y compras por región"
+  >
+    <i class="fa-solid fa-chart-column text-xs transition-transform duration-200 group-hover:scale-110"></i>
+  </button>
+
+  <span
+    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-purple-50 border border-purple-200 text-[10px] font-black text-purple-700 uppercase tracking-widest shadow-sm"
+  >
+    <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>Total Leads:
+    <span
+      id="badgeCountLeads"
+      class="font-mono text-purple-900 text-xs font-black ml-0.5"
+      >0</span
+    >
+  </span>
+
+  <button
+    type="button"
+    onclick="window.toggleAcordeonComunicaciones('acordeonClientes')"
+    class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-all active:scale-95 shadow-sm outline-none"
+    title="Abrir / Cerrar Acordeón"
+  >
+    <i
+      id="flechaAcordeonClientes"
+      class="fa-solid fa-chevron-down text-xs transition-transform duration-300"
+    ></i>
+  </button>
+</div>
+            </div>
+
+            <div
+              id="acordeonClientes"
+              class="hidden transition-all duration-300 bg-white/50 p-6 border-t border-gray-50"
+            >
+              <div id="contenedorTarjetasClientes" class="w-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACORDEÓN 1: MONITOREO DE CATÁLOGOS VIP -->
+        <div
+          class="border border-slate-200/80 bg-white rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 mb-6"
+        >
+          <div
+            class="flex flex-col sm:flex-row items-center justify-between p-6 bg-slate-50/40 hover:bg-slate-50 transition-all border-b border-gray-100 gap-4 text-left"
+          >
+            <!-- Título y Estado del Acordeón (Clickeable para alternar) -->
+            <div
+              onclick="
+                window.toggleAcordeonComunicaciones('acordeonCatalogosVIP')
+              "
+              class="flex items-center gap-2.5 cursor-pointer select-none flex-1 w-full sm:w-auto"
+            >
+              <span class="flex h-2 w-2 relative">
+                <span
+                  class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"
+                ></span>
+                <span
+                  class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"
+                ></span>
+              </span>
+              <div class="flex items-center gap-2">
+                <i
+                  class="fa-solid fa-file-invoice-dollar text-sm text-purple-600 flex-shrink-0"
+                ></i>
+                <span
+                  class="text-slate-800 font-black text-xs uppercase tracking-widest leading-none"
+                  >Monitoreo de Catálogos VIP Emitidos</span
+                >
+              </div>
+            </div>
+
+            <!-- Contenedor Derecho: Botón de Crear y Botón Circular de Cierre Unificado -->
+            <div
+              class="flex items-center gap-3 flex-shrink-0 select-none w-full sm:w-auto justify-end"
+            >
+              <button
+                type="button"
+                onclick="
+                  window.abrirModalCrearCatalogoVIP
+                    ? window.abrirModalCrearCatalogoVIP()
+                    : window.abrirModalRedactarBoletin()
+                "
+                class="h-9 px-4 bg-purple-600 hover:bg-purple-700 text-white font-black text-[10px] uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              >
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Crear Catálogo VIP</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="
+                  window.toggleAcordeonComunicaciones('acordeonCatalogosVIP')
+                "
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-all active:scale-95 shadow-sm outline-none"
+                title="Abrir / Cerrar Acordeón"
+              >
+                <i
+                  id="flechaAcordeonCatalogosVIP"
+                  class="fa-solid fa-chevron-down text-xs transition-transform duration-300"
+                ></i>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="acordeonCatalogosVIP"
+            class="hidden transition-all duration-300 bg-white p-6"
+          >
+            <div
+              class="overflow-x-auto border border-slate-100 rounded-2xl w-full"
+            >
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    class="bg-slate-50 border-b border-slate-100 text-slate-500 font-black text-[9px] uppercase tracking-widest"
+                  >
+                    <th class="p-4">Cliente / Empresa</th>
+                    <th class="p-4">Campaña / Propuesta</th>
+                    <th class="p-4">Inversión Cotizada</th>
+                    <th class="p-4">Estado Switch</th>
+                    <th class="p-4 text-center">Historial de Envío</th>
+                    <th class="p-4 text-right">Acciones Expres</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="tablaCatalogosVIPDinamicos"
+                  class="text-slate-800 text-xs font-medium tracking-normal"
+                ></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACORDEÓN 2: HISTORIAL Y AUDITORÍA DE BOLETINES -->
+<div
+  class="border border-pink-200/80 bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 mb-6"
+>
+  <div
+    class="flex items-center justify-between p-6 bg-gradient-to-r from-rose-50/70 via-pink-50/50 to-emerald-50/50 hover:from-rose-100/60 hover:via-pink-100/50 hover:to-emerald-100/50 transition-all border-b border-pink-100 gap-4 text-left"
+  >
+    <!-- Título y Estado del Acordeón (Clickeable para alternar) -->
+    <div
+      onclick="
+        window.toggleAcordeonComunicaciones('acordeonHistorialBoletines')
+      "
+      class="flex items-center gap-2.5 cursor-pointer select-none flex-1"
+    >
+      <span class="flex h-2 w-2 relative">
+        <span
+          class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"
+        ></span>
+        <span
+          class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"
+        ></span>
+      </span>
+      <div class="flex items-center gap-2">
+        <i
+          class="fa-solid fa-clock-history text-sm text-rose-500 flex-shrink-0"
+        ></i>
+        <span
+          class="text-slate-800 font-black text-xs uppercase tracking-widest leading-none"
+          >Historial y Auditoría de Boletines</span
+        >
+      </div>
+    </div>
+
+    <!-- Botón Circular de Cierre Unificado -->
+    <div class="flex items-center flex-shrink-0 select-none">
+      <button
+        type="button"
+        onclick="
+          window.toggleAcordeonComunicaciones('acordeonHistorialBoletines')
+        "
+        class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer transition-all active:scale-95 shadow-sm outline-none"
+        title="Abrir / Cerrar Acordeón"
+      >
+        <i
+          id="flechaAcordeonHistorialBoletines"
+          class="fa-solid fa-chevron-down text-xs transition-transform duration-300"
+        ></i>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="acordeonHistorialBoletines"
+    class="hidden transition-all duration-300 bg-gradient-to-b from-white via-pink-50/15 to-emerald-50/15 p-6"
+  >
+    <div
+      class="overflow-x-auto border border-pink-100 rounded-2xl w-full shadow-2xs bg-white"
+    >
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr
+            class="bg-gradient-to-r from-pink-50/90 via-rose-50/70 to-emerald-50/70 border-b border-pink-100 text-slate-700 font-black text-[10px] uppercase tracking-wider"
+          >
+            <th class="p-4">Asunto / Campaña</th>
+            <th class="p-4">Canal</th>
+            <th class="p-4">Total Enviados</th>
+            <th class="p-4">Envíos (WA)</th>
+            <th class="p-4">Fecha Despacho</th>
+            <th class="p-4 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody
+          id="tablaHistorialBoletinesDinamicos"
+          class="text-slate-800 text-xs font-semibold tracking-normal divide-y divide-pink-100/70"
+        ></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+    <div id="modal-auditoria-boletin" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[110] hidden items-center justify-center p-4 animate-in fade-in duration-200">
+    <div class="bg-white rounded-[2.5rem] border border-pink-200/80 shadow-2xl overflow-hidden w-full max-w-xl transform transition-all animate-in zoom-in-95 duration-200">
+        <div class="p-6 bg-gradient-to-r from-emerald-50 via-pink-50/70 to-rose-50/70 border-b border-pink-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shadow-emerald-500/20 flex-shrink-0">
+                    <i class="fa-solid fa-users-viewfinder text-sm"></i>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-rose-600 block leading-none">Auditoría de Envío</span>
+                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                        <h4 id="auditoria-campana-titulo" class="text-sm font-black text-slate-950 uppercase tracking-tight truncate">Destinatarios del Boletín</h4>
+                        <span id="auditoria-campana-total" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-mono text-[11px] font-black shadow-2xs">0</span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="window.cerrarModalAuditoria()" class="group w-9 h-9 rounded-full bg-white hover:bg-rose-100 hover:text-rose-700 text-rose-500 border border-rose-200/80 flex items-center justify-center cursor-pointer transition-all shadow-sm active:scale-95 flex-shrink-0" title="Cerrar auditoría">
+                <i class="fa-solid fa-xmark text-sm group-hover:rotate-90 transition-transform duration-200"></i>
+            </button>
+        </div>
+        <div class="p-6 bg-gradient-to-b from-white via-pink-50/15 to-emerald-50/15">
+            <div id="lista-destinatarios-auditoria" class="space-y-2.5 max-h-64 overflow-y-auto pr-1 style-scrollbar"></div>
+        </div>
+    </div>
+</div>
+
+
+       <!-- Radar de Fugas -->
+<div
+  id="radar-fugas-container"
+  class="bg-white rounded-[2.5rem] border border-slate-100 p-5 sm:p-6 shadow-sm transition-all"
+></div>
+    </main>
+
+    <!-- MODAL: FÁBRICA DE CATÁLOGOS VIP (ESTÉTICA VISIBLE Y AMPLIADA) -->
+    <div
+      id="modalCrearCatalogoVIP"
+      class="hidden fixed inset-0 z-[1500] flex items-center justify-center p-4 font-sans antialiased"
+      style="text-rendering: optimizeLegibility"
+    >
+      <div
+        class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+        onclick="window.cerrarModalCatalogoVIP()"
+      ></div>
+
+      <!-- 🔍 CAMBIO 1: Ampliado de max-w-xl a max-w-3xl para dar amplitud total -->
+      <div
+        class="relative bg-white w-full max-w-3xl rounded-[2.5rem] shadow-[0_25px_70px_rgba(0,0,0,0.25)] border border-pink-100 flex flex-col overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200"
+      >
+        <div class="p-5 pb-0 flex-shrink-0 bg-white">
+          <!-- CABECERA -->
+          <div
+            class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/70 backdrop-blur-md rounded-[2rem] p-5 relative overflow-hidden shadow-sm flex items-center justify-between text-slate-800"
+          >
+            <div>
+              <h3
+                class="text-xs font-black uppercase tracking-widest text-pink-600"
+              >
+                Fábrica de Catálogos VIP
+              </h3>
+              <p
+                class="text-[10px] font-bold uppercase tracking-tight mt-0.5 text-slate-700"
+              >
+                Configuración de Ofertas Exclusivas
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="window.cerrarModalCatalogoVIP()"
+              class="w-9 h-9 rounded-full bg-white/80 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition-all active:scale-95 group cursor-pointer border border-pink-200/60 shadow-sm"
+            >
+              <i
+                class="fa-solid fa-xmark text-sm transition-transform duration-300 group-hover:rotate-90"
+              ></i>
+            </button>
+          </div>
+
+          <div
+            id="toastInternoModalVIP"
+            class="hidden mx-0 mt-4 p-4 bg-emerald-500 text-white border border-emerald-600 rounded-2xl flex items-center gap-3 shadow-lg"
+          >
+            <div
+              class="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center text-sm animate-bounce flex-shrink-0"
+            >
+              <i class="fa-solid fa-trophy text-white"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span
+                id="textoToastInterno"
+                class="block font-black text-[10px] uppercase tracking-widest leading-normal"
+              ></span>
+            </div>
+          </div>
+        </div>
+
+        <form
+          id="formCrearCatalogoVIP"
+          class="p-6 space-y-4 bg-white"
+          onsubmit="window.procesarGuardadoCatalogoVIP(event)"
+        >
+          <div>
+  <div>
+  <div class="flex items-center justify-between mb-1.5 ml-1">
+    <label
+      for="catClienteNombre"
+      class="block text-[10px] font-black text-slate-900 uppercase tracking-widest"
+      >Cliente Destino (VIP)</label
+    >
+    <button
+      type="button"
+      id="btnAutocompletarCatalogoIA"
+      onclick="window.autocompletarFabricaCatalogoConIA()"
+      class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-black text-[9px] uppercase tracking-wider flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95"
+      title="Detectar categoría y afines del cliente seleccionado y rellenar los campos con IA"
+    >
+      <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+      <span>IA</span>
+    </button>
+  </div>
+
+  <div class="relative">
+    <input
+      type="text"
+      id="catClienteNombre"
+      autocomplete="off"
+      required
+      placeholder="Ej: INVERSIONES VariUs C.A."
+      onfocus="window.abrirDropdownClientesVIP()"
+      oninput="window.filtrarDropdownClientesVIP(this.value)"
+      class="w-full px-4 py-3 bg-white border border-pink-200/80 rounded-xl font-bold text-xs text-slate-950 uppercase placeholder-slate-400 outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-500/15 transition-all shadow-2xs"
+    />
+      <div
+      id="dropdownClientesVIP"
+      class="hidden absolute left-0 right-0 mt-1.5 max-h-52 overflow-y-auto rounded-2xl bg-white border border-pink-200 shadow-2xl z-[9999] py-1 style-scrollbar"
+      ></div>
+    </div>
+
+    <div
+    id="estadoAutocompletarCatalogoIA"
+    class="hidden mt-1.5 ml-1 text-[10px] font-bold text-rose-700 flex items-center gap-1.5"
+    ></div>
+  </div>
+  <datalist id="listaClientesDestinoVIP"></datalist>
+</div>
+
+          <div>
+            <label
+              class="block text-[10px] font-black text-slate-900 uppercase tracking-widest mb-1.5 ml-1"
+              >Título de la Campaña / Promoción</label
+            >
+            <input
+              type="text"
+              id="catTituloCampana"
+              required
+              placeholder="Ej: CATALOGO EXCLUSIVO VariUs"
+              class="w-full px-4 py-3 bg-slate-50/70 border border-pink-200/70 rounded-xl font-bold text-xs text-slate-950 uppercase placeholder-slate-400 outline-none focus:border-pink-500 focus:bg-white transition-all shadow-inner"
+            />
+          </div>
+
+          <div>
+            <label
+              class="block text-[10px] font-black text-slate-900 uppercase tracking-widest mb-1.5 ml-1"
+              >ID Único de Enlace (Slug de URL)</label
+            >
+            <div class="relative flex items-center">
+              <!-- Span estático siempre visible con el dominio base -->
+              <span
+                class="absolute left-4 text-xs font-black text-slate-400 select-none pointer-events-none whitespace-nowrap"
+                >variusonline.com/</span
+              >
+              <!-- Input con padding izquierdo exacto (pl-[148px]) para que el texto comience después del dominio -->
+              <input
+                type="text"
+                id="catEnlaceCorto"
+                required
+                placeholder="promociones"
+                class="w-full pl-[148px] pr-4 py-3 bg-slate-50/70 border border-pink-200/70 rounded-xl font-bold text-xs text-pink-700 placeholder-slate-400 outline-none focus:border-pink-500 focus:bg-white transition-all shadow-inner lowercase"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              class="block text-[10px] font-black text-slate-900 uppercase tracking-widest mb-1.5 ml-1"
+              >Descripción / Mensaje Persuasivo</label
+            >
+            <textarea
+              id="catDescripcionCampana"
+              placeholder="Ej: Precios especiales válidos por 48 horas..."
+              rows="2"
+              class="w-full px-4 py-3 bg-slate-50/70 border border-pink-200/70 rounded-xl font-bold text-xs text-slate-950 placeholder-slate-400 outline-none focus:border-pink-500 focus:bg-white transition-all shadow-inner resize-none"
+            ></textarea>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <label
+      class="block text-[10px] font-black text-slate-900 uppercase tracking-widest ml-1"
+      >Artículos Asignados</label
+    >
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        onclick="window.completarArticulosVIPConAfines()"
+        class="px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-rose-700 border border-pink-200/80 font-black text-[9px] uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+        title="Completa las filas faltantes con artículos afines al cliente y su categoría"
+      >
+        <i class="fa-solid fa-layer-group text-[9px]"></i>
+        <span>Completar con Afines</span>
+      </button>
+      <button
+        type="button"
+        onclick="window.regirarSugerenciaArticulosIA()"
+        class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 font-black text-[9px] uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+        title="Genera una nueva combinación de artículos afines con IA"
+      >
+        <i class="fa-solid fa-rotate text-[9px]"></i>
+        <span>Re-girar IA</span>
+      </button>
+      <button
+        type="button"
+        onclick="window.agregarFilaProductoVIP()"
+        class="bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[9px] uppercase tracking-wider px-3 py-1.5 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 shadow-sm cursor-pointer"
+      >
+        <i class="fa-solid fa-plus text-[10px]"></i> Agregar Fila
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor dinámico enriquecido con miniaturas y scroll vertical limpio sin desborde -->
+  <div
+    id="contenedorProductosVIP"
+    class="space-y-2.5 max-h-[220px] overflow-y-auto overflow-x-hidden pr-1 style-scrollbar"
+  ></div>
+
+  <!-- Resumen en vivo del total de artículos asignados -->
+  <div
+    id="resumenArticulosVIP"
+    class="mt-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-pink-50/70 to-rose-50/70 border border-pink-200/80 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-800 shadow-2xs"
+  >
+    <div class="flex items-center gap-3.5">
+      <span>
+        Artículos: <strong id="vipResumenUnidades" class="font-mono text-sm font-black text-slate-950">0</strong> uds
+      </span>
+      <span class="text-pink-300 font-black">•</span>
+      <span>
+        Filas: <strong id="vipResumenFilas" class="font-mono text-sm font-black text-slate-950">0</strong>
+      </span>
+    </div>
+    <div>
+      Estimado: <strong id="vipResumenMonto" class="font-mono text-sm font-black text-emerald-700">$ 0.00</strong>
+    </div>
+  </div>
+</div>
+
+          <div
+            id="wrapperUrlGeneradaVIP"
+            class="hidden p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex flex-col gap-1.5"
+          >
+            <span
+              class="text-[9px] font-black uppercase tracking-widest text-emerald-700 block"
+              >¡Enlace Generado con Éxito!</span
+            >
+            <div class="flex items-center justify-between gap-2">
+              <input
+                type="text"
+                id="inputUrlLinkGenerado"
+                readonly
+                class="bg-transparent border-none text-xs font-bold text-slate-950 outline-none w-full truncate font-mono"
+              />
+              <button
+                type="button"
+                onclick="window.copiarUrlVIPAlPortapapeles()"
+                class="text-pink-700 hover:text-pink-600 font-black text-[9px] uppercase tracking-wider flex-shrink-0 bg-white px-2.5 py-1.5 rounded-lg border border-pink-200 shadow-sm cursor-pointer"
+              >
+                Copiar
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSubmitCatalogoVIP"
+            class="w-full h-12 bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-purple-500/20 transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+            <span>Registrar & Lanzar Catálogo</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+
+    <div id="customPhoneModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 transition-all duration-300">
+    <div class="bg-white w-full max-w-[400px] rounded-[2.2rem] shadow-2xl border border-pink-200/80 overflow-hidden transform transition-all duration-300 animate-in fade-in zoom-in-95">
+
+        <!-- Cabecera del Modal -->
+        <div class="bg-gradient-to-r from-emerald-50 via-pink-50/80 to-rose-50/80 px-5 py-4 border-b border-pink-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xs shadow-sm shadow-emerald-500/20 flex-shrink-0">
+                    <i class="fa-solid fa-phone-volume"></i>
+                </div>
+                <div class="min-w-0">
+                    <h4 class="text-xs font-black text-slate-950 uppercase tracking-wider truncate" style="font-family: 'Segoe UI', sans-serif;">Asistente de Despacho</h4>
+                    <p class="text-[10px] font-extrabold text-rose-600 uppercase tracking-wider mt-0.5 truncate" style="font-family: 'Segoe UI', sans-serif;">Control de Telecomunicaciones</p>
+                </div>
+            </div>
+            <button type="button" id="btnClosePhoneModalHeader" onclick="document.getElementById('btnCancelPhoneModal')?.click()"
+                class="group w-8 h-8 rounded-full bg-white hover:bg-rose-100 hover:text-rose-700 text-rose-500 border border-rose-200/80 flex items-center justify-center cursor-pointer transition-all shadow-2xs active:scale-95 flex-shrink-0"
+                title="Cerrar asistente">
+                <i class="fa-solid fa-xmark text-xs group-hover:rotate-90 transition-transform duration-200"></i>
+            </button>
+        </div>
+
+        <!-- Cuerpo del Modal -->
+        <div class="p-5 space-y-4 bg-gradient-to-b from-white via-pink-50/20 to-emerald-50/20">
+            <p id="customPhoneModalMessage" class="text-xs font-semibold text-slate-700 leading-relaxed normal-case" style="font-family: 'Segoe UI', sans-serif;">
+                <!-- Mensaje Dinámico -->
+            </p>
+
+            <div class="relative">
+                <label for="customPhoneModalInput" class="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-900 uppercase tracking-wider mb-1.5 ml-1 antialiased" style="font-family: 'Segoe UI', sans-serif;">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500"></span>
+                    <span>Número de WhatsApp</span>
+                </label>
+                <div class="relative flex items-center">
+                    <span class="absolute left-4 text-xs font-black text-rose-600 select-none antialiased" style="font-family: 'Segoe UI', sans-serif;">+</span>
+                    <input type="text" id="customPhoneModalInput" placeholder="584120000000"
+                        class="w-full pl-8 pr-4 py-2.5 bg-white border-2 border-pink-200/80 rounded-xl font-mono text-xs font-bold text-slate-950 placeholder-slate-400 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all shadow-2xs antialiased">
+                </div>
+            </div>
+        </div>
+
+        <!-- Botonera de Control -->
+        <div class="px-5 py-3.5 bg-gradient-to-r from-emerald-50/70 via-pink-50/50 to-rose-50/70 border-t border-pink-100 flex items-center justify-end gap-2.5">
+            <button type="button" id="btnCancelPhoneModal"
+                class="px-3.5 h-8 bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-black text-[10px] uppercase tracking-wider rounded-xl border border-pink-200/80 shadow-2xs transition-all cursor-pointer active:scale-[0.95]" style="font-family: 'Segoe UI', sans-serif;">
+                Cancelar
+            </button>
+            <button type="button" id="btnConfirmPhoneModal"
+                class="px-4 h-8 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-[10px] uppercase tracking-wider rounded-xl shadow-sm shadow-emerald-500/20 transition-all cursor-pointer active:scale-[0.95]" style="font-family: 'Segoe UI', sans-serif;">
+                Confirmar Envío
+            </button>
+        </div>
+
+    </div>
+</div>
+</div>
+
+    <!-- SCRIPTS ESENCIALES -->
+    <script type="module" src="../assets/js/auth.js"></script>
+    <script type="module" src="../assets/js/sidebar-loader.js"></script>
+    <script type="module" src="../assets/js/AnalyticsService.js"></script>
+    <script type="module" src="../assets/js/whatsapp-dialogos.js"></script>
+    <script type="module" src="../assets/js/comunicaciones-admin.js"></script>
+    <script type="module" src="../assets/js/session-timeout.js"></script>
+  </body>
+</html>

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Varius - Nueva Compra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        font-weight: 400;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .section-card {
+        background: white;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.02);
+        transition: all 0.3s ease;
+      }
+      .section-card:focus-within {
+        border-color: #99d9c9;
+        box-shadow: 0 20px 25px -5px rgba(153, 217, 201, 0.1);
+        transform: translateY(-2px);
+      }
+      @keyframes pulse-skeleton {
+        0%,
+        100% {
+          background-color: #f1f5f9;
+        }
+        50% {
+          background-color: #e2e8f0;
+        }
+      }
+      .skeleton-loading {
+        animation: pulse-skeleton 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      .image-drop-shadow {
+        filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.3))
+          drop-shadow(0 10px 15px rgba(0, 0, 0, 0.1));
+        transition: all 0.3s ease;
+      }
+      .preview-inner-container {
+        border: 2px solid #f1f5f9;
+        background-color: #ffffff;
+        box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body class="bg-[#F8FAFC] pb-40">
+    <div class="max-w-xl mx-auto px-4 pt-6">
+      <!-- Encabezado Centralizado Integrado (Idéntico a Inventario) -->
+      <header
+        class="bg-white p-5 rounded-[2.5rem] border border-slate-200/70 shadow-sm flex items-center justify-between mb-6"
+      >
+        <button
+          onclick="location.replace('inventory.html')"
+          class="w-10 h-10 bg-slate-100 hover:bg-emerald-500 hover:text-white text-slate-700 rounded-2xl flex items-center justify-center transition-all shadow-sm border border-slate-200/60 active:scale-95 cursor-pointer group"
+          title="Regresar"
+        >
+          <i
+            class="fa-solid fa-arrow-left text-sm transition-transform group-hover:-translate-x-0.5"
+          ></i>
+        </button>
+        <div class="text-center flex-1">
+          <h1
+            class="text-lg md:text-xl font-black text-slate-800 tracking-tight uppercase"
+          >
+            Nueva <span class="text-emerald-600 font-black">Compra</span>
+          </h1>
+          <p
+            class="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5"
+          >
+            Módulo de Proveedores e Ingresos
+          </p>
+        </div>
+        <div class="w-10"></div>
+      </header>
+
+      <!-- Tarjeta de Proveedor -->
+      <div
+        class="section-card p-6 rounded-[2.5rem] mb-5 border-2 border-slate-200/80"
+      >
+        <label
+          class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-2 block"
+          >Proveedor</label
+        >
+        <input
+          type="text"
+          id="vendor-name"
+          placeholder="Ej: Distribuidora Varius"
+          class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl mt-1 text-sm font-bold outline-none focus:border-emerald-500 text-[#1E293B] transition-all"
+        />
+      </div>
+
+      <!-- Tarjeta de Selección de Inventario -->
+      <div
+        class="section-card p-6 rounded-[2.5rem] mb-6 border-2 border-slate-200/80"
+      >
+        <label
+          class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-2 block"
+          >Selección de Inventario</label
+        >
+        <div class="flex flex-col gap-4 mt-2">
+          <div class="relative">
+            <select
+              id="product-selector"
+              class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl text-sm font-bold text-[#1E293B] outline-none appearance-none focus:border-emerald-500 transition-all cursor-pointer"
+            >
+              <option value="">Cargando productos...</option>
+            </select>
+            <i
+              class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            ></i>
+          </div>
+
+          <button
+            id="btn-quick-create"
+            class="bg-emerald-50 hover:bg-emerald-500 hover:text-white text-emerald-700 w-full py-4 rounded-2xl flex items-center justify-center gap-3 shadow-sm border border-emerald-200/60 active:scale-95 transition-all group"
+          >
+            <div
+              class="w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center group-hover:bg-white group-hover:text-emerald-600 transition-colors shadow-sm"
+            >
+              <i class="fa-solid fa-circle-plus text-xs"></i>
+            </div>
+            <span class="text-xs font-black uppercase tracking-wider"
+              >Crear Nuevo Producto</span
+            >
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de Productos Agregados a la Compra (Renderizado Dinámico Estilizado) -->
+      <div id="purchase-list" class="space-y-4"></div>
+    </div>
+
+    <!-- Barra Inferior Flotante de Total y Envío -->
+    <div
+      class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl p-5 border-t border-slate-200/80 shadow-[0_-15px_30px_rgba(0,0,0,0.04)] z-50"
+    >
+      <div class="max-w-xl mx-auto flex flex-col gap-4">
+        <div
+          class="flex justify-between items-center bg-slate-50 px-6 py-4 rounded-2xl border border-slate-200/60 shadow-inner"
+        >
+          <span
+            class="text-xs font-black text-slate-500 uppercase tracking-widest"
+            >Total Estimado:</span
+          >
+          <span
+            id="grand-total"
+            class="text-2xl font-black text-emerald-600 tabular-nums tracking-tighter"
+            >$0.00</span
+          >
+        </div>
+
+        <button
+          id="btn-submit-purchase"
+          class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all border-b-4 border-emerald-700"
+        >
+          Finalizar Compra
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal de Creación Rápida -->
+    <div
+      id="quick-product-modal"
+      class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-[100] flex items-end sm:items-center justify-center p-4"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-[2.5rem] p-6 shadow-2xl relative animate-in slide-in-from-bottom duration-300 border border-slate-100"
+      >
+        <button
+          id="close-modal"
+          class="absolute right-6 top-6 w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-800 transition-all"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <h2
+          class="text-lg font-black text-slate-800 uppercase tracking-tight mb-5"
+        >
+          Nuevo Producto
+        </h2>
+
+        <form id="quick-product-form" class="space-y-4">
+          <div class="space-y-1">
+            <label
+              class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >Nombre</label
+            >
+            <input
+              type="text"
+              id="new-name"
+              required
+              class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl outline-none focus:border-emerald-500 text-sm font-bold text-slate-800 transition-all"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <!-- SKU / Barras Automático -->
+            <div class="space-y-1 relative">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+                >SKU / Barras</label
+              >
+              <div class="relative">
+                <input
+                  type="text"
+                  id="new-sku"
+                  required
+                  readonly
+                  class="w-full bg-slate-100 border border-slate-200/60 p-4 pr-10 rounded-2xl outline-none text-sm font-bold text-slate-500 italic cursor-not-allowed transition-all"
+                />
+                <button
+                  type="button"
+                  id="btn-scan"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <i class="fa-solid fa-barcode text-lg"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Categoría con evento onchange -->
+            <div class="space-y-1">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+                >Categoría</label
+              >
+              <select
+                id="new-category"
+                required
+                onchange="actualizarSKU()"
+                class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl outline-none text-sm font-bold text-slate-800 cursor-pointer"
+              ></select>
+            </div>
+            <div class="space-y-1">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+                >Precio Compra</label
+              >
+              <input
+                type="number"
+                id="new-price"
+                placeholder="0.00"
+                step="0.01"
+                class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl outline-none focus:border-emerald-500 text-sm font-bold text-slate-800 transition-all"
+              />
+            </div>
+            <div class="space-y-1">
+              <label
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+                >Cantidad</label
+              >
+              <input
+                type="number"
+                id="new-qty"
+                placeholder="1"
+                class="w-full bg-slate-50 border border-slate-200/60 p-4 rounded-2xl outline-none focus:border-emerald-500 text-sm font-bold text-slate-800 transition-all"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-3 mt-4">
+            <label
+              class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >Previsualización</label
+            >
+
+            <div
+              id="image-preview-container"
+              class="hidden relative w-full p-4 bg-white rounded-[2rem] border border-slate-200/80 shadow-sm mb-3"
+            >
+              <div
+                class="w-full aspect-square rounded-[1.5rem] overflow-hidden flex items-center justify-center relative preview-inner-container"
+              >
+                <div
+                  id="image-skeleton"
+                  class="absolute inset-0 skeleton-loading z-10"
+                ></div>
+                <img
+                  id="image-preview"
+                  src=""
+                  class="max-w-[85%] max-h-[85%] object-contain image-drop-shadow opacity-0 transition-opacity duration-500 z-20"
+                />
+              </div>
+              <button
+                type="button"
+                id="btn-remove-photo"
+                class="absolute -top-1 -right-1 w-9 h-9 bg-white text-rose-500 rounded-xl shadow-md flex items-center justify-center border border-slate-200 active:scale-90 transition-all z-30"
+              >
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+
+            <label
+              id="upload-label"
+              class="w-full bg-slate-50 h-[60px] rounded-2xl flex items-center justify-center cursor-pointer border-2 border-dashed border-slate-300 hover:border-emerald-500 transition-all group"
+            >
+              <input
+                type="file"
+                id="image-upload"
+                accept="image/*"
+                class="hidden"
+              />
+              <div
+                class="flex items-center gap-2.5 font-bold text-slate-600 text-xs"
+              >
+                <i class="fa-solid fa-camera text-emerald-500"></i>
+                <span id="upload-status">Subir Foto de Producto</span>
+              </div>
+            </label>
+          </div>
+
+          <div
+            id="reader"
+            class="hidden w-full rounded-2xl overflow-hidden mb-4 border-2 border-emerald-400"
+          ></div>
+
+          <button
+            type="submit"
+            class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all border-b-4 border-emerald-700 mt-4"
+          >
+            Crear e Incluir en Compra
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script type="module" src="../assets/js/purchase-manager.js"></script>
+  </body>
+</html>

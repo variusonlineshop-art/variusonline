@@ -12,12 +12,22 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAZw9mb2oBWaK2UjRCHNT5fS-irOCUIq_Q&libraries=geometry,places"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
 
-        body {
-            font-family: 'Inter', sans-serif;
+        body, html, input, button, select, textarea, div, p, span, h1, h2, h3, h4, h5, h6 {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .fa-solid, .fas, [class^="fa-"], [class*=" fa-"] {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+        .fa-brands, .fab {
+            font-family: "Font Awesome 6 Brands" !important;
+            font-weight: 400 !important;
         }
 
         #map {
@@ -37,6 +47,24 @@
         .sidebar {
             z-index: 10 !important;
         }
+
+        @keyframes slide-down {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-down {
+            animation: slide-down 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .sms-btn {
+            background: #3b82f6 !important;
+            color: white !important;
+            border: none !important;
+        }
+        .sms-btn:hover {
+            background: #2563eb !important;
+            transform: scale(1.05);
+        }
     </style>
 </head>
 
@@ -55,7 +83,6 @@
         </div>
 
         <div class="top-search">
-            <!-- input eliminado intencionalmente -->
             <div id="presence-pill" class="presence-pill offline" role="status" aria-live="polite">
                 <span class="dot"></span>
                 <span class="label">Desconectado</span>
@@ -69,6 +96,9 @@
                     <div id="rate-eur" class="ticker-item font-mono text-blue-400 font-bold text-sm md:text-base">
                         € Bs./EUR Cargando...
                     </div>
+                    <div id="rate-usd-clone" class="ticker-item font-mono text-emerald-400 font-bold text-sm md:text-base">
+                        $ Bs/USD Cargando...
+                    </div>
                 </div>
             </div>
         </div>
@@ -79,59 +109,108 @@
     <!-- Main content -->
     <main class="main">
         <div class="px-6 py-8">
+
+
             <!---**KPIS CARD**--->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
 
-
-                <div
-                    class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group">
-                    <div class="flex justify-between items-start mb-4">
-                        <div
-                            class="w-12 h-12 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                            <i class="fa-solid fa-truck-ramp-box"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg">
-                            <i class="fa-solid fa-arrow-up mr-1"></i>12%
-                        </span>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">
-                            Pedidos Hoy</p>
-                        <h3 class="text-2xl font-black text-gray-800" id="kpi-orders">18</h3>
-                        <p class="text-[9px] text-gray-400 mt-2 font-medium">8 pendientes de despacho</p>
-                    </div>
-                </div>
-
-                <div onclick="window.abrirModalVentasDia()"
-                    class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group cursor-pointer">
-                    <div class="flex justify-between items-start mb-4">
-                        <div
-                            class="w-12 h-12 bg-green-50 text-green-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-green-500 group-hover:text-white transition-colors">
-                            <i class="fa-solid fa-cash-register"></i>
-                        </div>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">
-                            Ventas del Día</p>
-                        <h3 class="text-2xl font-black text-gray-800" id="kpi-ventas-dia-value">$0.00</h3>
-                        <div class="w-full bg-gray-100 h-1 rounded-full mt-3 overflow-hidden">
-                            <div id="kpi-ventas-dia-bar" class="bg-green-500 h-full transition-all duration-700"
-                                style="width: 0%"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="modal-ventas-dia" class="fixed inset-0 z-[1500] hidden flex items-center justify-center p-4">
-                    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="cerrarModalVentasDia()">
-                    </div>
-                    <div
-                        class="relative bg-white w-full max-w-4xl rounded-[2rem] shadow-2xl overflow-hidden transform transition-all border border-white/20">
-                        <div id="modalVentasDiaBody">
-                        </div>
-                    </div>
-                </div>
-
+    <!-- 1. Stock Crítico -->
+    <div onclick="abrirModalStock()"
+        class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group cursor-pointer" id="kpi-card-stock">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-red-500 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Stock Crítico</p>
+            <h3 class="text-2xl font-black text-gray-800" id="kpi-stock">0</h3>
+            <div class="w-full bg-gray-100 h-1 rounded-full mt-3 overflow-hidden">
+                <div class="bg-red-500 h-full" style="width: 75%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Pedidos Hoy -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group" id="kpi-card-orders">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-truck-ramp-box"></i>
+            </div>
+            <span class="text-[10px] font-bold text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg">
+                <i class="fa-solid fa-arrow-up mr-1"></i>12%
+            </span>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Pedidos Hoy</p>
+            <h3 class="text-2xl font-black text-gray-800" id="kpi-assigned">0</h3>
+            <p class="text-[9px] text-gray-400 mt-2 font-medium" id="kpi-delivered-today">0 completados hoy</p>
+        </div>
+    </div>
+
+    <!-- 3. Productos en Posesión -->
+    <div onclick="window.abrirModalPossession ? window.abrirModalPossession() : null"
+        class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group cursor-pointer" id="kpiPossessionContainer">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-purple-50 text-purple-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+            <span id="user-type-badge" class="inline-block text-[9px] font-black uppercase px-2 py-1 rounded-lg"></span>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Productos en Posesión</p>
+            <h3 class="text-2xl font-black text-gray-800" id="kpi-possesion-value">0</h3>
+            <p class="text-[9px] text-gray-400 mt-2 font-medium">Unidades en ruta actual</p>
+        </div>
+    </div>
+
+    <!-- 4. Motorizados Contratados (CRM) -->
+    <div onclick="window.abrirModalContratados()"
+        class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group cursor-pointer hidden" id="kpiContratadosContainer">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center text-xl group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Motorizados Contratados</p>
+            <h3 class="text-2xl font-black text-gray-800" id="txtKpiContratados">0</h3>
+            <p class="text-[9px] text-gray-400 mt-2 font-medium">Supervisión de flota</p>
+        </div>
+    </div>
+
+    <!-- 5. Ventas del Día -->
+    <div onclick="window.abrirModalVentasDia()"
+        class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group cursor-pointer" id="kpi-card-sales">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-green-50 text-green-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-green-500 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-cash-register"></i>
+            </div>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Ventas del Día</p>
+            <h3 class="text-2xl font-black text-gray-800" id="kpi-delivered">$0.00</h3>
+            <div class="w-full bg-gray-100 h-1 rounded-full mt-3 overflow-hidden">
+                <div id="kpi-ventas-dia-bar" class="bg-green-500 h-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Balance de Caja -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-all group" id="kpi-card-cash">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-12 h-12 bg-purple-50 text-purple-500 rounded-2xl flex items-center justify-center text-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <i class="fa-solid fa-vault"></i>
+            </div>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Balance de Caja</p>
+            <h3 class="text-2xl font-black text-gray-800" id="kpi-cash">$00.00</h3>
+        </div>
+    </div>
+
+</div>
+
             <!---**ACCIONES RAPIDAS**--->
             <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 mb-6">
                 <div class="border-b border-gray-50 pb-4 mb-6">
@@ -142,8 +221,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
                     <a href="routes.html"
                         class="flex flex-col items-center justify-center p-4 rounded-2xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all group">
-                        <i
-                            class="fa-solid fa-map-location-dot text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                        <i class="fa-solid fa-map-location-dot text-xl mb-2 group-hover:scale-110 transition-transform"></i>
                         <span class="text-[10px] font-bold uppercase tracking-tight text-center">Rutas</span>
                     </a>
 
@@ -153,504 +231,705 @@
                         <span class="text-[10px] font-bold uppercase tracking-tight text-center">CRM</span>
                     </a>
 
+                    <a href="chats.html"
+                        class="flex flex-col items-center justify-center p-4 rounded-2xl bg-cyan-50 text-cyan-600 hover:bg-cyan-600 hover:text-white transition-all group">
+                        <i class="fa-solid fa-comments text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-tight text-center">Chat</span>
+                    </a>
                 </div>
             </div>
+
             <!---**FILTROS**--->
-            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 mb-8">
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 mb-8" id="ordersFiltersContainer">
                 <div class="flex flex-col gap-6">
                     <div class="border-b border-gray-50 pb-4">
                         <h2 class="text-lg font-bold text-gray-800">Gestión de Órdenes</h2>
                         <p class="text-xs text-gray-400">Gestiona y filtra los pedidos de la plataforma</p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-end">
-
+                    <form id="ordersFilters" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-end">
                         <div class="xl:col-span-1">
                             <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">
                                 Buscador (Cliente, ID, Teléfono)
                             </label>
                             <div class="relative group">
-                                <i
-                                    class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-500 transition-colors"></i>
-                                <input type="text" id="globalSearch" oninput="applyAllFilters()"
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-500 transition-colors"></i>
+                                <input type="text" id="q"
                                     placeholder="Escribe para buscar..."
                                     class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-transparent rounded-2xl focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none text-sm transition-all">
                             </div>
                         </div>
 
                         <div>
-                            <label
-                                class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Vendedor</label>
-                            <select id="filterSeller" onchange="applyAllFilters()"
-                                class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 cursor-pointer transition-all">
-                                <option value="all">Todos los Vendedores</option>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Fecha Inicio</label>
+                            <input type="date" id="fechaInicio" class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Estado de Pago</label>
+                            <select id="estadoPago" class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 cursor-pointer transition-all">
+                                <option value="">Todos los Estados</option>
+                                <option value="pagado">Pagado</option>
+                                <option value="pendiente">Pendiente</option>
                             </select>
                         </div>
 
                         <div>
-                            <label
-                                class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Motorizado</label>
-                            <select id="filterMotorized" onchange="applyAllFilters()"
-                                class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 cursor-pointer transition-all">
-                                <option value="all">Todos los Motorizados</option>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Estado de Envíos</label>
+                            <select id="estadoEnvio" class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 cursor-pointer transition-all">
+                                <option value="">Todos los Envíos</option>
+                                <option value="entregado">Entregado</option>
+                                <option value="enviado">Enviado</option>
+                                <option value="pendiente">Pendiente</option>
                             </select>
                         </div>
 
-                        <div>
-                            <label
-                                class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Cronología</label>
-                            <select id="filterSort" onchange="applyAllFilters()"
-                                class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 cursor-pointer transition-all">
-                                <option value="newest">Más recientes</option>
-                                <option value="oldest">Más antiguos</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label
-                                class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-1">Estatus Orden</label>
-                            <select id="filterOrderStatus" onchange="applyAllFilters()"
-                                class="w-full p-3 bg-gray-50 border border-transparent rounded-2xl text-sm outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 cursor-pointer transition-all">
-                                <option value="all">Todos los Estatus</option>
-                            </select>
-                        </div>
-
-                        <div class="flex items-end">
-                            <button onclick="clearAllFilters()"
-                                class="w-full p-3 bg-red-50 text-red-500 font-bold rounded-2xl hover:bg-red-500 hover:text-white transition-all text-sm flex items-center justify-center gap-2 group">
-                                <i class="fa-solid fa-eraser group-hover:rotate-12 transition-transform"></i>
-                                Limpiar Filtros
+                        <div class="flex items-end gap-2">
+                            <button type="button" id="applyFilters"
+                                class="flex-1 p-3 bg-blue-600 text-white font-bold rounded-2xl hover:bg-blue-700 transition-all text-sm flex items-center justify-center gap-2 shadow-md">
+                                Filtrar
+                            </button>
+                            <button type="button" id="resetFilters"
+                                class="p-3 bg-red-50 text-red-500 font-bold rounded-2xl hover:bg-red-500 hover:text-white transition-all text-sm flex items-center justify-center gap-2" title="Limpiar Filtros">
+                                <i class="fa-solid fa-eraser"></i>
                             </button>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </div>
 
-            <div id="grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-10">
+            <!-- TABLA DE ÓRDENES -->
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden mb-10">
+                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-800">Listado de Pedidos Asignados</h3>
+                        <p class="text-xs text-gray-400">Actualizado en tiempo real</p>
+                    </div>
+                    <button id="downloadCsv" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="ordersTable">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-wider border-b border-slate-100">
+                                <th class="p-4">ID Pedido</th>
+                                <th class="p-4">Cliente</th>
+                                <th class="p-4">Productos</th>
+                                <th class="p-4">Fecha</th>
+                                <th class="p-4">Total</th>
+                                <th class="p-4">Pago</th>
+                                <th class="p-4">Envío</th>
+                                <th class="p-4">Vendedor</th>
+                                <th class="p-4">Motorizado</th>
+                                <th class="p-4 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTbody" class="text-xs text-slate-600 divide-y divide-slate-100">
+                        </tbody>
+                    </table>
+                </div>
             </div>
     </main>
 
+    <div id="crmContratadosModal" class="hidden fixed inset-0 z-[250] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
 
-    <!-- MODAL VENTAS DEL DIA -->
-    <div id="modal-ventas-dia" class="fixed inset-0 z-[1500] hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="cerrarModalVentasDia()"></div>
-        <div
-            class="relative bg-white w-full max-w-3xl rounded-[2rem] shadow-2xl overflow-hidden border border-white/20">
-            <div id="modalVentasDiaBody"></div>
-        </div>
-    </div>
-
-    <div id="modal-mapa-orden" class="fixed inset-0 z-[1600] hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-md" onclick="cerrarModalMapa()"></div>
-        <div class="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col">
-            <div class="p-5 border-b flex justify-between items-center">
-                <h3 class="font-black text-gray-800">Ubicación de Entrega</h3>
-                <button onclick="cerrarModalMapa()"
-                    class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i
-                        class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div id="map-container" style="height: 450px; width: 100%;"></div>
-            <div class="p-4 bg-gray-50 text-center">
-                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest italic">Cargado mediante Leaflet
-                    OpenStreetMap</p>
+        <!-- Cabecera con Degradado Rosa y Texto en Negro para Máximo Contraste -->
+        <div class="p-5 pb-0 flex-shrink-0">
+            <div class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-[2rem] p-6 relative overflow-hidden shadow-sm">
+    <div class="relative z-10 flex justify-between items-start">
+        <div>
+            <h3 class="text-xl font-black text-slate-800 tracking-tight leading-tight uppercase drop-shadow-sm">
+                Motorizados Contratados<br>Gestión de Personal CRM
+            </h3>
+            <div class="inline-flex items-center gap-2 mt-3 px-3 py-1 bg-white/80 border border-pink-200/80 rounded-full backdrop-blur-sm shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-pink-600 animate-pulse"></span>
+                <span class="text-[10px] font-black text-slate-700 uppercase tracking-widest">
+                    Nómina de Flota Externa
+                </span>
             </div>
         </div>
+
+        <!-- Botón de Cierre Superior Derecho -->
+        <button type="button" onclick="document.getElementById('crmContratadosModal').classList.add('hidden')"
+            class="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full bg-white/80 text-slate-600 hover:bg-rose-500 hover:text-white border border-pink-200/80 flex items-center justify-center transition-all duration-200 active:scale-95 group flex-shrink-0 shadow-sm">
+            <i class="fa-solid fa-xmark text-xs transition-transform duration-300 group-hover:rotate-90"></i>
+        </button>
     </div>
 
+    <!-- Icono de marca de agua en fondo -->
+    <div class="absolute -right-4 -bottom-4 text-pink-500/10 text-7xl -rotate-12 pointer-events-none">
+        <i class="fa-solid fa-users-gear"></i>
+    </div>
+</div>
+        </div>
 
-    <div id="editOrderModal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-5xl max-h-[90vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl">
-            <div class="p-6 border-b flex justify-between items-center bg-gray-50">
-                <div>
-                    <h3 class="text-xl font-bold text-gray-800">Editar Orden</h3>
-                    <p id="editOrderToken" class="text-xs text-gray-400"></p>
-                </div>
-                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
-                    <i class="fa-solid fa-xmark text-2xl"></i>
-                </button>
+        <!-- Contenedor de la Lista CRM -->
+        <div class="p-6 overflow-y-auto flex-1 space-y-3 custom-scrollbar" id="crmContratadosList">
+            <!-- Se inyectan dinámicamente las tarjetas de los motorizados -->
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL POSESIÓN DE PRODUCTOS (SELECT UNIFICADO CON OPCIÓN DE CREAR) -->
+<div id="possessionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[85vh]">
+
+        <!-- Cabecera Estándar Varius -->
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10 flex-shrink-0">
+            <div>
+                <h3 class="text-slate-800 font-black text-sm tracking-tight uppercase">PRODUCTOS EN POSESIÓN ACTUAL</h3>
+                <p class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-0.5">Inventario en Custodia y Trazabilidad</p>
             </div>
+            <button type="button" onclick="closePossessionModal()" class="w-10 h-10 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400 transition-all active:scale-95 group">
+                <i class="fa-solid fa-xmark text-sm transition-transform duration-300 group-hover:rotate-90"></i>
+            </button>
+        </div>
 
-            <div class="flex-1 overflow-y-auto p-6">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div class="lg:col-span-2 space-y-6">
-                        <div class="flex justify-between items-center">
-                            <h4 class="text-sm font-bold text-gray-700 uppercase tracking-wider">Productos en el Pedido
-                            </h4>
-                            <button onclick="showProductSelector()"
-                                class="text-xs bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-all">
-                                <i class="fa-solid fa-plus mr-1"></i> Agregar Producto
-                            </button>
-                        </div>
+        <!-- Selector de Motorizado Inteligente con Opción de Crear -->
+        <div class="px-6 pt-4 pb-2 border-b border-slate-100 flex-shrink-0 bg-slate-50/50">
+            <label class="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 mb-1.5 block font-sans">
+                Motorizado de Destino
+            </label>
+            <div class="relative group">
+                <i class="fa-solid fa-motorcycle absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-500 text-xs"></i>
+                <select id="selectMotorizadoContratado"
+                    onchange="window.manejarCambioMotorizadoSelect(this)"
+                    class="w-full pl-10 pr-9 py-3 bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-2xl text-[10px] font-black text-slate-700 uppercase outline-none shadow-sm cursor-pointer appearance-none">
+                    <option value="">— SELECCIONAR CHOFER —</option>
+                    <option value="CREAR_NUEVO" class="text-emerald-600 font-black bg-white">+ ➕ Registrar Nuevo Motrizado</option>
+                </select>
+                <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-[9px]"></i>
+            </div>
+        </div>
 
-                        <div id="editItemsContainer" class="space-y-3">
+        <!-- Contenedor de la Lista de Productos (Scrollable) -->
+        <div id="possessionList" class="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar bg-white">
+            <div class="text-center py-10">
+                <i class="fa-solid fa-circle-notch fa-spin text-emerald-500 text-2xl"></i>
+                <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest mt-2">Consultando almacén local...</p>
+            </div>
+        </div>
+
+        <!-- Botón de Acción Inferior Optimizado -->
+        <div class="p-5 border-t border-slate-100 bg-white flex-shrink-0">
+            <button type="button" onclick="window.asignarProductosAMotorizado()"
+                class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[9px] uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 border-b-4 border-emerald-700">
+                <i class="fa-solid fa-truck-ramp-box text-[10px]"></i>
+                Confirmar Traspaso de Inventario
+            </button>
+        </div>
+
+    </div>
+</div>
+
+    <div id="paymentModal" class="hidden fixed inset-0 z-[2500] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="p-5 pb-0 flex-shrink-0">
+            <!-- CABECERA CON EL MISMO DEGRADADO SUAVE Y ANIMACIÓN DE CIERRE -->
+            <div class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-[2rem] p-6 relative overflow-hidden shadow-sm">
+                <div class="relative z-10 flex justify-between items-start">
+                    <div>
+                        <h3 class="text-xl font-black text-slate-800 tracking-tight leading-tight uppercase font-sans">
+                            Registrar Cobranza
+                        </h3>
+                        <div class="inline-flex items-center gap-2 mt-3 px-3 py-1 bg-pink-500/10 border border-pink-500/20 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+                            <span class="text-[10px] font-black text-pink-600 uppercase tracking-widest">
+                                Transacción en Curso
+                            </span>
                         </div>
                     </div>
+                    <!-- BOTÓN DE CIERRE CON EL EFECTO DE GIRO Y HOVER ROSA -->
+                    <button type="button" id="paymentModalClose" class="w-9 h-9 rounded-full bg-white/80 hover:bg-pink-500 text-slate-600 hover:text-white flex items-center justify-center transition-all duration-300 shadow-sm active:scale-95 group">
+                        <i class="fa-solid fa-xmark text-xs font-bold transition-transform duration-300 group-hover:rotate-90"></i>
+                    </button>
+                </div>
+                <div class="absolute -right-4 -bottom-4 text-pink-500/10 text-7xl -rotate-12 pointer-events-none">
+                    <i class="fa-solid fa-cash-register"></i>
+                </div>
+            </div>
+        </div>
 
-                    <div class="space-y-6">
-                        <div>
-                            <h4 class="text-sm font-bold text-gray-700 mb-3 uppercase tracking-wider">Asignación de
-                                Motorizado</h4>
-                            <select id="motorizedSelect" onchange="handleMotorizedChange()"
-                                class="w-full p-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                                <option value="">Seleccionar Motorizado</option>
-                            </select>
-                            <div id="motorizedCommentContainer" class="mt-3 hidden">
-                                <textarea id="motorizedComment" placeholder="Motivo del cambio o comentario..."
-                                    class="w-full p-3 rounded-xl border border-gray-200 text-sm h-24 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
-                            </div>
-                        </div>
-
-                        <div class="bg-gray-900 rounded-2xl p-6 text-white">
-                            <h4 class="text-xs font-bold text-blue-400 uppercase mb-4 tracking-widest">Resumen de
-                                Totales</h4>
-                            <div class="space-y-2 mb-4">
-                                <div class="flex justify-between text-sm">
-                                    <span class="text-gray-400">Subtotal</span>
-                                    <span id="editSubtotal">$0.00</span>
-                                </div>
-                            </div>
-                            <div class="border-t border-gray-700 pt-4 flex justify-between items-center">
-                                <span class="font-bold">TOTAL</span>
-                                <span id="editTotal" class="text-2xl font-black text-white">$0.00</span>
-                            </div>
-                        </div>
+        <!-- CUERPO DEL MODAL CON CONTENEDOR DE CLIENTE ACTUALIZADO -->
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+            <div class="flex items-center justify-between bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 border border-pink-200/60 p-4 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white border border-pink-200 flex items-center justify-center text-pink-600 shadow-sm">
+                        <i class="fa-solid fa-user text-sm"></i>
+                    </div>
+                    <div>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Cliente Destinatario</span>
+                        <h4 id="pmCustomerName" class="text-xs font-black text-slate-800 uppercase tracking-tight">--</h4>
                     </div>
                 </div>
-            </div>
-
-            <div class="p-6 border-t bg-gray-50 flex justify-end gap-3">
-                <button onclick="closeEditModal()"
-                    class="px-6 py-2.5 rounded-xl text-gray-500 font-bold hover:bg-gray-200 transition-all">Cancelar</button>
-                <button onclick="saveOrderChanges()"
-                    class="px-8 py-2.5 rounded-xl bg-blue-600 text-white font-bold shadow-lg hover:bg-blue-700 transition-all">Guardar
-                    Cambios</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="productSelectorModal" class="fixed inset-0 bg-black/40 z-[60] hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl">
-            <h4 class="font-bold mb-4">Agregar Producto</h4>
-            <input type="text" id="productSearchInput" oninput="filterProducts()" placeholder="Buscar producto..."
-                class="w-full p-2 mb-4 border rounded-lg text-sm">
-            <div id="productList" class="max-h-60 overflow-y-auto space-y-2"></div>
-            <button onclick="closeProductSelector()" class="w-full mt-4 py-2 text-gray-400 text-sm">Cerrar</button>
-        </div>
-    </div>
-
-    <div id="postponeModal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl overflow-hidden">
-            <div class="text-center mb-6">
-                <div
-                    class="w-16 h-16 bg-yellow-100 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="fa-regular fa-clock"></i>
-                </div>
-                <h3 class="text-xl font-black text-gray-800">Postergar Entrega</h3>
-                <p class="text-gray-400 text-xs">Selecciona la nueva fecha y hora de entrega</p>
-            </div>
-
-            <div class="space-y-4">
-                <div>
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Fecha</label>
-                    <input type="date" id="postponeDate"
-                        class="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium">
-                </div>
-                <div>
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Hora</label>
-                    <input type="time" id="postponeTime"
-                        class="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium">
-                </div>
-                <div>
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Comentario / Motivo</label>
-                    <textarea id="postponeComment" placeholder="Ej: Cliente no se encontraba en casa..."
-                        class="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-sm h-24 resize-none"></textarea>
+                <div class="text-right">
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400 block">Total a Cobrar</span>
+                    <span id="pmTotal" class="text-base font-black text-pink-600 tracking-tight">$ 0.00</span>
+                    <span id="pmTotalBs" class="text-[9px] font-bold text-slate-500 block">Equivalente: 0.00 Bs.</span>
                 </div>
             </div>
 
-            <div class="flex gap-3 mt-8">
-                <button onclick="closePostponeModal()"
-                    class="flex-1 py-4 rounded-2xl font-bold text-gray-400 hover:bg-gray-100 transition-all">
-                    Cancelar
-                </button>
-                <button id="savePostponeBtn" onclick="savePostpone()"
-                    class="flex-[2] py-4 rounded-2xl font-bold text-white bg-blue-600 shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">
-                    Confirmar Postergación
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="orderModal"
-        class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl">
-            <div class="p-6 border-b flex justify-between items-center bg-gray-50">
-                <h3 class="text-xl font-bold text-gray-800">Detalles de la Orden</h3>
-                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
-                    <i class="fa-solid fa-xmark text-2xl"></i>
-                </button>
-            </div>
-
-            <div id="modalBody" class="p-6 overflow-y-auto">
-            </div>
-        </div>
-    </div>
-
-    <div id="confirmModal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl transform transition-all text-center">
-            <div id="confirmIcon" class="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center text-3xl">
-            </div>
-            <h3 id="confirmTitle" class="text-xl font-black text-gray-800 mb-2"></h3>
-            <p id="confirmMessage" class="text-gray-500 text-sm mb-8 leading-relaxed"></p>
-
-            <div class="flex gap-3">
-                <button onclick="closeConfirmModal()"
-                    class="flex-1 py-3 rounded-xl font-bold text-gray-400 hover:bg-gray-100 transition-all">
-                    Cancelar
-                </button>
-                <button id="confirmBtnAction"
-                    class="flex-1 py-3 rounded-xl font-bold text-white shadow-lg transform active:scale-95 transition-all">
-                    Confirmar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="paymentModal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
-        <div
-            class="bg-white w-full max-w-lg max-h-[95vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col transform transition-all border border-gray-100">
-
-            <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-white">
-                <div>
-                    <h3 class="text-xl font-bold text-gray-800 tracking-tight">Registrar Cobranza</h3>
-                    <div class="flex items-center gap-2 mt-1">
-                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Transacción en curso
-                        </p>
-                    </div>
+            <!-- Listado de métodos de pago -->
+            <div class="space-y-2.5">
+                <!-- Efectivo Bs -->
+                <div class="flex items-center gap-3 bg-slate-50/80 border border-slate-200/60 p-3 rounded-2xl">
+                    <input type="checkbox" data-method="cash" class="pm-check w-4 h-4 rounded text-pink-600 focus:ring-pink-500 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-700 flex-1">Efectivo (Bs.)</span>
+                    <input type="number" data-method="cash" class="pm-amount w-28 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800 focus:outline-none focus:border-pink-500" value="0" disabled>
                 </div>
-                <button id="paymentModalClose"
-                    class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-400 transition-colors">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-
-            <div class="flex-1 overflow-y-auto p-6 space-y-6 bg-white">
-
-                <div class="bg-slate-50 rounded-3xl p-5 border border-slate-100 flex justify-between items-center">
+                <!-- Dólares USD -->
+                <div class="flex items-center gap-3 bg-slate-50/80 border border-slate-200/60 p-3 rounded-2xl">
+                    <input type="checkbox" data-method="usd" class="pm-check w-4 h-4 rounded text-pink-600 focus:ring-pink-500 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-700 flex-1">Dólares (USD)</span>
+                    <input type="number" data-method="usd" class="pm-amount w-28 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800 focus:outline-none focus:border-pink-500" value="0" disabled>
+                </div>
+                <!-- Pago Móvil -->
+                <div class="flex flex-col gap-2 bg-slate-50/80 border border-slate-200/60 p-3 rounded-2xl">
                     <div class="flex items-center gap-3">
-                        <div
-                            class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100">
-                            <i class="fa-solid fa-file-invoice-dollar text-lg"></i>
-                        </div>
-                        <div>
-                            <p class="text-[10px] text-gray-500 font-medium">Cobranza al Cliente:</p>
-                            <p id="pmCustomerName" class="text-sm font-bold text-gray-800 leading-tight"></p>
-                        </div>
+                        <input type="checkbox" data-method="mobile" class="pm-check w-4 h-4 rounded text-pink-600 focus:ring-pink-500 cursor-pointer">
+                        <span class="text-xs font-bold text-slate-700 flex-1">Pago Móvil (Bs.)</span>
+                        <input type="number" data-method="mobile" class="pm-amount w-28 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800 focus:outline-none focus:border-pink-500" value="0" disabled>
                     </div>
-                    <div class="text-right">
-                        <p id="pmTotal" class="text-2xl font-black text-gray-900 leading-none">$ 0.00</p>
-                        <p id="pmTotalBs" class="text-[11px] font-bold text-blue-500 mt-1"></p>
+                    <!-- Detalles Pago Móvil -->
+                    <div id="pmMobileDetails" style="display:none;" class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60">
+                        <select id="pmMobileBank" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-700 uppercase">
+                            <option value="BANESCO">Banesco</option>
+                            <option value="PROVINCIAL">Provincial</option>
+                            <option value="MERCANTIL">Mercantil</option>
+                            <option value="VENEZUELA">Venezuela</option>
+                            <option value="BNC">BNC</option>
+                        </select>
+                        <input type="text" id="pmMobileRef" placeholder="Últimos 4 Dígitos / Ref" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-black text-blue-600 uppercase tracking-wide focus:outline-none focus:border-pink-500">
                     </div>
                 </div>
 
-                <form id="paymentForm">
-                    <!-- Métodos -->
-                    <div class="payment-method" data-method="cash"
-                        style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-                        <label style="display:flex; gap:8px; align-items:center;">
-                            <input type="checkbox" class="pm-check" data-method="cash">
-                            <span>Efectivo (Bs.)</span>
-                        </label>
-                        <input type="text" inputmode="decimal" class="pm-amount" data-method="cash" value="0"
-                            style="margin-left:auto; width:140px;" disabled>
-                    </div>
-
-                    <div class="payment-method" data-method="usd"
-                        style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-                        <label style="display:flex; gap:8px; align-items:center;">
-                            <input type="checkbox" class="pm-check" data-method="usd">
-                            <span>Dólares (USD)</span>
-                        </label>
-                        <input type="text" inputmode="decimal" class="pm-amount" data-method="usd" value="0"
-                            style="margin-left:auto; width:140px;" disabled>
-                    </div>
-
-                    <div class="payment-method" data-method="mobile"
-                        style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-                        <label style="display:flex; gap:8px; align-items:center;">
-                            <input type="checkbox" class="pm-check" data-method="mobile">
-                            <span>Pago Móvil (Bs.)</span>
-                        </label>
-                        <input type="text" inputmode="decimal" class="pm-amount" data-method="mobile" value="0"
-                            style="margin-left:auto; width:140px;" disabled>
-                    </div>
-
-                    <!-- Mobile bank + reference (hidden until mobile checked) -->
-                    <div id="pmMobileDetails" style="display:none; margin-bottom:10px; gap:8px; align-items:center;">
-                        <label for="pmMobileBank"
-                            style="font-size:13px; color:var(--muted); display:block; margin-bottom:4px;">Banco</label>
-                        <select id="pmMobileBank"
-                            style="width:100%; padding:8px; border-radius:6px; border:1px solid var(--border); margin-bottom:8px;">
-                            <option value="">Selecciona banco</option>
-                            <option value="banco_de_venezuela" data-logo="../assets/img/bdv.png">Banco de Venezuela
-                            </option>
-                            <option value="banesco" data-logo="../assets/img/banesco.png">Banesco</option>
-                            <option value="mercantil" data-logo="../assets/img/mercantil.png">Mercantil</option>
-                            <option value="provincial" data-logo="../assets/img/provincial.png">Banco Provincial
-                            </option>
-                            <option value="bicentenario" data-logo="../assets/img/bicentenario.png">Banco Bicentenario
-                            </option>
-                            <option value="bnc" data-logo="../assets/img/bnc.png">Banco Nacional de Crédito (BNC)
-                            </option>
-                            <option value="exterior" data-logo="../assets/img/exterior.png">Banco Exterior</option>
-                            <option value="bancamiga" data-logo="../assets/img/bancamiga.png">Banca Amiga</option>
-                            <option value="others" data-logo="../assets/img/others.png">Otros</option>
-                        </select>
-
-                        <label for="pmMobileRef"
-                            style="font-size:13px; color:var(--muted); display:block; margin-bottom:4px;">Referencia /
-                            Nº</label>
-                        <input id="pmMobileRef" type="text" placeholder="Número de referencia"
-                            style="width:100%; padding:8px; border-radius:6px; border:1px solid var(--border);">
-                    </div>
-
-                    <div class="payment-method" data-method="paypal"
-                        style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-                        <label style="display:flex; gap:8px; align-items:center;">
-                            <input type="checkbox" class="pm-check" data-method="paypal">
-                            <span>PayPal (USD)</span>
-                        </label>
-                        <input type="text" inputmode="decimal" class="pm-amount" data-method="paypal" value="0"
-                            style="margin-left:auto; width:140px;" disabled>
-                    </div>
-
-                    <div class="payment-method" data-method="other"
-                        style="display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-                        <label style="display:flex; gap:8px; align-items:center;">
-                            <input type="checkbox" class="pm-check" data-method="other">
-                            <span>Otros</span>
-                        </label>
-                        <input type="text" inputmode="decimal" class="pm-amount" data-method="other" value="0"
-                            style="margin-left:auto; width:140px;" disabled>
-                    </div>
-
-                    <!-- Conversión: 3 opciones excluyentes -->
-                    <div class="card" style="padding:12px; margin-bottom:10px;">
-                        <div style="font-weight:600; margin-bottom:8px;">Conversión / tasa (para convertir USD ↔ Bs)
+                <!-- Zelle / PayPal / Otros -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="flex flex-col gap-1 bg-slate-50/80 border border-slate-200/60 p-2.5 rounded-2xl">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" data-method="zelle" class="pm-check w-3.5 h-3.5 rounded text-pink-600 cursor-pointer">
+                            <span class="text-xs font-black text-slate-700">Zelle</span>
                         </div>
-
-                        <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
-                            <label style="display:flex; gap:8px; align-items:center;">
-                                <input type="checkbox" class="pm-conv-check" data-conv="usd_bcv">
-                                <span>$ Bs (BCV)</span>
-                            </label>
-
-                            <label style="display:flex; gap:8px; align-items:center;">
-                                <input type="checkbox" class="pm-conv-check" data-conv="eur_bcv">
-                                <span>Euro Bs (BCV)</span>
-                            </label>
-
-                            <label style="display:flex; gap:8px; align-items:center;">
-                                <input type="checkbox" class="pm-conv-check" data-conv="assign">
-                                <span>Asignar</span>
-                            </label>
-                        </div>
-
-                        <div id="pmAssignRateWrap" style="display:none; margin-top:6px;">
-                            <label for="pmAssignRate"
-                                style="font-size:13px; color:var(--muted); display:block; margin-bottom:4px;">Tasa
-                                personalizada (Bs por
-                                USD)</label>
-                            <input id="pmAssignRate" type="text" inputmode="decimal" min="0" step="0.01"
-                                placeholder="Ej. 12.34" style="width:160px;">
-                        </div>
-
-                        <div id="pmConvInfo" style="margin-top:8px; font-size:13px; color:var(--muted);"></div>
-
-                        <div style="margin-top:8px;">
-                            <button type="button" id="pmApplyConversion" class="btn-secondary"
-                                style="width:100%;">Convertir resto a
-                                Pago Móvil / Efectivo (Bs)</button>
-                        </div>
+                        <input type="text" data-method="zelle" class="pm-amount w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800" value="0" disabled>
                     </div>
-
-                    <div class="card" style="padding:12px; margin-top:8px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-weight:600">Total recibido:</div>
-                            <div id="pmReceived" style="font-weight:700">$. 0.00</div>
+                    <div class="flex flex-col gap-1 bg-slate-50/80 border border-slate-200/60 p-2.5 rounded-2xl">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" data-method="paypal" class="pm-check w-3.5 h-3.5 rounded text-pink-600 cursor-pointer">
+                            <span class="text-xs font-black text-slate-700">PayPal</span>
                         </div>
-                        <div
-                            style="margin-top:8px; display:flex; justify-content:space-between; gap:8px; align-items:center;">
-                            <div>
-                                <input type="checkbox" id="pmAmountCorrect" checked>
-                                <label for="pmAmountCorrect" style="color:var(--muted); font-size:13px;">Monto
-                                    correcto</label>
-                            </div>
-                            <div id="pmRemaining" style="font-size:13px; color:var(--muted);">Resto: $. 0.00</div>
-                        </div>
-                        <div id="pmError" style="color:var(--danger); margin-top:8px; display:none;"></div>
+                        <input type="text" data-method="paypal" class="pm-amount w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800" value="0" disabled>
                     </div>
-                </form>
+                    <div class="flex flex-col gap-1 bg-slate-50/80 border border-slate-200/60 p-2.5 rounded-2xl">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" data-method="other" class="pm-check w-3.5 h-3.5 rounded text-pink-600 cursor-pointer">
+                            <span class="text-xs font-black text-slate-700">Otros</span>
+                        </div>
+                        <input type="text" data-method="other" class="pm-amount w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-right text-xs font-black text-slate-800" value="0" disabled>
+                    </div>
+                </div>
             </div>
 
-            <div class="p-6 bg-gray-50/50 flex flex-col gap-3">
-                <button id="pmConfirmBtn"
-                    class="w-full py-4 rounded-2xl bg-blue-600 text-white font-black shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-[0.98] text-sm uppercase tracking-widest">
-                    Confirmar Cobranza
-                </button>
-                <button id="pmCancelBtn"
-                    class="w-full py-3 rounded-2xl bg-transparent text-gray-400 font-bold hover:bg-gray-100 transition-all text-sm">
-                    Cancelar y Salir
-                </button>
+            <!-- 💱 SECCIÓN DE CONVERSIÓN Y TASAS DE CAMBIO (INTEGRADA Y ESTILIZADA) -->
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 shadow-sm space-y-3 font-sans">
+                <div class="text-[10px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-calculator text-pink-600"></i> Conversión / tasa (para convertir USD ↔ Bs)
+                </div>
+
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <label class="flex items-center gap-2 cursor-pointer bg-white/80 px-3 py-2 rounded-xl border border-pink-200/50 shadow-sm text-[10px] font-bold text-slate-700">
+                        <input type="checkbox" class="pm-conv-check w-3.5 h-3.5 text-pink-600 rounded border-slate-300 focus:ring-pink-500" data-conv="usd_bcv">
+                        <span>$ Bs (BCV)</span>
+                    </label>
+
+                    <label class="flex items-center gap-2 cursor-pointer bg-white/80 px-3 py-2 rounded-xl border border-pink-200/50 shadow-sm text-[10px] font-bold text-slate-700">
+                        <input type="checkbox" class="pm-conv-check w-3.5 h-3.5 text-pink-600 rounded border-slate-300 focus:ring-pink-500" data-conv="eur_bcv">
+                        <span>Euro Bs (BCV)</span>
+                    </label>
+
+                    <label class="flex items-center gap-2 cursor-pointer bg-white/80 px-3 py-2 rounded-xl border border-pink-200/50 shadow-sm text-[10px] font-bold text-slate-700">
+                        <input type="checkbox" class="pm-conv-check w-3.5 h-3.5 text-pink-600 rounded border-slate-300 focus:ring-pink-500" data-conv="assign">
+                        <span>Asignar</span>
+                    </label>
+                </div>
+
+                <div id="pmAssignRateWrap" style="display:none;" class="space-y-1 pt-1">
+                    <label for="pmAssignRate" class="text-[9px] font-black uppercase tracking-widest text-slate-500 block">Tasa personalizada (Bs por USD)</label>
+                    <input id="pmAssignRate" type="text" inputmode="decimal" min="0" step="0.01" placeholder="Ej. 36.50"
+                           class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs font-bold text-slate-700 outline-none focus:border-pink-500 shadow-inner">
+                </div>
+
+                <div id="pmConvInfo" class="text-[10px] font-bold text-pink-700 bg-white/60 p-2 rounded-xl border border-pink-100 hidden"></div>
+
+                <div>
+                    <button type="button" id="pmApplyConversion"
+                            class="w-full py-2.5 rounded-xl bg-white hover:bg-pink-600 text-pink-600 hover:text-white border border-pink-200 font-black text-[10px] uppercase tracking-widest transition-all shadow-sm active:scale-95 text-center flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                        <span>Convertir resto a Pago Móvil / Efectivo (Bs)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumen de Totales Recibidos -->
+            <div class="bg-slate-900 text-white p-4 rounded-2xl flex justify-between items-center shadow-inner">
+                <div>
+                    <span id="pmReceived" class="text-lg sm:text-xl font-black text-pink-400 tracking-tight block">$. 0,00</span>
+                    <span id="pmReceivedBs" class="text-[10px] font-bold text-slate-300 block">Equivalente: 0,00 Bs.</span>
+                    <span class="text-[9px] uppercase tracking-widest text-slate-400 block font-black mt-0.5">Monto Recibido</span>
+                </div>
+                <div class="text-right">
+                    <span id="pmRemaining" class="text-xs font-bold text-slate-300 block">Resto: $. 0,00</span>
+                    <span class="text-[9px] uppercase tracking-widest text-slate-400 block font-black mt-0.5">Balance Operativo</span>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div id="contactModal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[130] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center">
-            <div
-                class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-full mx-auto mb-6 flex items-center justify-center text-3xl">
-                <i class="fa-solid fa-comments"></i>
-            </div>
-            <h3 class="text-xl font-black text-gray-800 mb-2">Contactar Cliente</h3>
-            <p class="text-gray-500 text-sm mb-8">Selecciona la vía de comunicación preferida:</p>
-
-            <div class="flex flex-col gap-3">
-                <a id="contactCallBtn" href="#"
-                    class="flex items-center justify-center gap-3 w-full py-4 rounded-2xl font-bold text-white bg-emerald-500 shadow-lg shadow-emerald-100 hover:bg-emerald-600 transition-all">
-                    <i class="fa-solid fa-phone"></i>
-                    Llamar ahora
-                </a>
-
-                <button id="contactChatBtn"
-                    class="flex items-center justify-center gap-3 w-full py-4 rounded-2xl font-bold text-white bg-blue-600 shadow-lg shadow-blue-100 hover:bg-blue-700 transition-all">
-                    <i class="fa-solid fa-message"></i>
-                    Ir al Chat
-                </button>
-
-                <button onclick="closeContactModal()"
-                    class="mt-2 py-3 text-gray-400 font-bold hover:text-gray-600 transition-all text-sm">
-                    Cancelar
-                </button>
-            </div>
+        <!-- PIE DEL MODAL CON ACCIONES -->
+        <div class="p-5 pt-3 bg-slate-50/80 border-t border-slate-100 flex items-center gap-3 flex-shrink-0">
+            <button type="button" id="pmClearBtn" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-black text-[10px] uppercase tracking-widest transition-all shadow-sm">
+                Limpiar Datos
+            </button>
+            <button type="button" id="pmConfirmBtn" class="flex-1 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-pink-500/20 transition-all active:scale-95 text-center flex items-center justify-center gap-2 cursor-pointer" disabled>
+                <i class="fa-solid fa-check text-xs"></i> Confirmar Cobranza
+            </button>
         </div>
     </div>
+</div>
 
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+        <!-- Botones de Acción Inferiores (Botón principal y Botón Limpiar Datos) -->
+        <div class="p-5 pt-0 bg-white border-t border-slate-50 flex-shrink-0 flex gap-3">
+            <button type="button" id="pmClearBtn" class="w-1/3 h-12 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all active:scale-[0.98] text-center flex items-center justify-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-rotate-right text-xs"></i> Limpiar Datos
+            </button>
+            <button type="button" id="pmConfirmBtn" disabled class="flex-1 h-12 bg-slate-200 text-slate-400 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all          cursor-not-allowed text-center flex items-center justify-center gap-2 shadow-sm">
+                <i class="fa-solid fa-check text-sm"></i> Confirmar Cobranza
+            </button>
+        </div>
+    </div>
+</div>
 
-    <script type="module" src="../assets/js/bank-select.js"></script>
-    <script type="module" src="../assets/js/orders-admin.js"></script>
+<!-- MODAL REGISTRAR MOTORIZADO CONTRATADO (ESTÉTICA Y TIPOGRAFÍA OPTIMIZADA) -->
+<div id="subcontractorModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col">
+
+        <!-- Cabecera Estándar Varius -->
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
+            <div>
+                <h3 class="text-slate-800 font-black text-xs sm:text-sm tracking-tight uppercase">REGISTRAR MOTORIZADO CONTRATADO</h3>
+                <p id="titularNameDisplay" class="text-[9px] text-purple-600 font-bold uppercase tracking-[0.2em] mt-0.5">Asignado a Titular</p>
+            </div>
+            <button type="button" onclick="window.closeSubcontractorModal()" class="w-10 h-10 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400 transition-all active:scale-95 group">
+                <i class="fa-solid fa-xmark text-sm transition-transform duration-300 group-hover:rotate-90"></i>
+            </button>
+        </div>
+
+        <!-- Formulario de Registro con Tipografía Mejorada -->
+        <form id="subcontractorForm" class="p-6 space-y-4 bg-white">
+
+            <!-- Nombre Completo -->
+            <div class="flex flex-col gap-1.5">
+                <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Nombre Completo</label>
+                <div class="relative group">
+                    <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-purple-500 text-xs"></i>
+                    <input type="text" id="subName" required
+                           placeholder="NOMBRE DEL MOTORIZADO"
+                           class="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-200/80 rounded-2xl font-black text-xs sm:text-sm text-slate-700 uppercase outline-none focus:border-slate-800 focus:bg-white transition-all shadow-inner">
+                </div>
+            </div>
+
+            <!-- Correo Electrónico -->
+            <div class="flex flex-col gap-1.5">
+                <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Correo Electrónico</label>
+                <div class="relative group">
+                    <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 text-xs"></i>
+                    <input type="email" id="subEmail" required
+                           placeholder="correo@ejemplo.com"
+                           class="w-full pl-11 pr-4 py-3.5 bg-slate-50/50 border border-slate-200/80 rounded-2xl font-mono text-xs sm:text-sm text-slate-700 outline-none focus:border-slate-800 focus:bg-white transition-all shadow-inner">
+                </div>
+            </div>
+
+            <!-- Teléfono y Contraseña en Dos Columnas con Tipografía Ampliada -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Teléfono</label>
+                    <div class="relative group">
+                        <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500 text-xs"></i>
+                        <input type="text" id="subPhone" required
+                               placeholder="04121234567" maxlength="11"
+                               class="w-full pl-10 pr-3.5 py-3.5 bg-slate-50/50 border border-slate-200/80 rounded-2xl font-mono font-bold text-xs sm:text-sm text-slate-700 outline-none focus:border-slate-800 focus:bg-white transition-all shadow-inner">
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Contraseña</label>
+                    <div class="relative group">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-500 text-xs"></i>
+                        <input type="password" id="subPassword" required
+                               placeholder="••••••••"
+                               class="w-full pl-10 pr-3.5 py-3.5 bg-slate-50/50 border border-slate-200/80 rounded-2xl font-mono text-xs sm:text-sm text-slate-700 outline-none focus:border-slate-800 focus:bg-white transition-all shadow-inner">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón de Guardar en Verde Esmeralda -->
+            <div class="pt-2">
+                <button type="submit"
+                    class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 border-b-4 border-emerald-700">
+                    <i class="fa-solid fa-shield-check text-xs"></i>
+                    Guardar Motorizado
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+    <!-- SCRIPTS -->
+    <script type="module" src="../assets/js/auth.js"></script>
     <script type="module" src="../assets/js/sidebar-loader.js"></script>
     <script type="module" src="../assets/js/session-timeout.js"></script>
-    <script type="module" src="../assets/js/kpis.js"></script>
-    <script type="module" src="../assets/js/kpis-visits.js"></script>
-    <script type="module" src="../assets/js/kpis-ventas-dia.js"></script>
+    <script type="module" src="../assets/js/bank-select.js"></script>
     <script type="module" src="../assets/js/money.cash.js"></script>
+    <script type="module" src="../assets/js/motorizado-orders.js"></script>
+
+<!-- MODAL MAPA LOGÍSTICO (LEAFLET OPENSTREETMAP) -->
+<div id="modalMapaLogistico" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[300] p-4 font-sans select-none">
+    <div class="bg-white rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+        <div class="p-6 pb-4 border-b border-slate-50 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-black text-slate-800 uppercase tracking-wider">📍 Ubicación de Entrega</h3>
+                <p class="text-[10px] text-slate-400 font-medium">Mueve el mapa o arrastra el pin hasta el destino del cliente</p>
+            </div>
+            <button onclick="window.cerrarModalMapaLogistico()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:bg-rose-50 hover:text-rose-500 flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="p-6 relative">
+            <div id="mapaLogisticoInstancia" class="w-full h-64 rounded-2xl border border-slate-100 shadow-inner z-10"></div>
+            <div class="mt-3 p-3 bg-indigo-50/50 rounded-xl border border-indigo-100/50">
+                <p id="txtCoordsFlotantes" class="text-[10px] font-mono font-bold text-indigo-600 text-center tracking-tight">
+                    Lat: --.---- | Lng: --.----
+                </p>
+            </div>
+        </div>
+        <div class="p-6 pt-0 flex gap-3">
+            <button type="button" onclick="window.cerrarModalMapaLogistico()" class="flex-1 py-3.5 rounded-[1.5rem] bg-slate-50 text-slate-500 border border-slate-200 font-bold text-[10px] uppercase tracking-wider hover:bg-slate-100 transition-all">
+                Cancelar
+            </button>
+            <button type="button" onclick="window.confirmarCoordenadasProducto()" class="flex-[1.5] py-3.5 rounded-[1.5rem] bg-indigo-600 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 transition-all">
+                Establecer Destino
+            </button>
+        </div>
+    </div>
+</div>
+<!-- MODAL CONFIRMAR / MODIFICAR UBICACIÓN (ESTÉTICA Y TIPOGRAFÍA OPTIMIZADA) -->
+<div id="modalConfirmarUbicacion" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[400] p-4 font-sans select-none antialiased">
+    <div class="bg-white rounded-[2.5rem] w-full max-w-sm overflow-hidden shadow-2xl border border-slate-100 p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
+
+        <!-- Icono Destacado -->
+        <div class="w-14 h-14 bg-amber-50 border border-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-sm">
+            <i class="fa-solid fa-map-location-dot text-xl animate-bounce"></i>
+        </div>
+
+        <!-- Encabezado y Texto en Mayúsculas/Minúsculas Nítidas -->
+        <div class="text-center mb-6">
+            <h3 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-tight mb-2">
+                Destino Ya Fijado
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed px-1">
+                ¿Qué acción deseas ejecutar con la geolocalización de este producto?
+            </p>
+        </div>
+
+        <!-- Acciones Principales con Mejor Contraste -->
+        <div class="flex flex-col gap-3">
+            <button type="button" id="btnAccionModificar"
+                class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-indigo-500/20 active:scale-95 transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                Modificar en el Mapa
+            </button>
+
+            <button type="button" id="btnAccionEliminar"
+                class="w-full py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-100 text-rose-600 font-black text-xs uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+                Eliminar Destino
+            </button>
+
+            <button type="button" onclick="window.cerrarConfirmacionUbicacion()"
+                class="w-full py-2.5 mt-1 rounded-xl text-slate-400 font-bold text-xs uppercase tracking-wider hover:text-slate-600 transition-all text-center">
+                Volver Atrás
+            </button>
+        </div>
+
+    </div>
+</div>
+<div id="modalProductosParaEntregar" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="p-5 pb-0 flex-shrink-0">
+            <div class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-[2rem] p-6 relative overflow-hidden shadow-sm">
+                <div class="relative z-10 flex justify-between items-start">
+                    <div>
+                        <h3 class="text-xl font-black text-slate-800 tracking-tight leading-tight uppercase font-sans">
+                            Productos para<br>Entregar Activos
+                        </h3>
+                        <div class="inline-flex items-center gap-2 mt-3 px-3 py-1 bg-pink-500/10 border border-pink-500/20 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+                            <span class="text-[10px] font-black text-pink-600 uppercase tracking-widest">
+                                Manifiesto de Ruta Activo
+                            </span>
+                        </div>
+                    </div>
+                    <!-- BOTÓN DE CIERRE CON EFECTO DE GIRO Y CAMBIO DE COLOR AL HACER HOVER -->
+                    <button type="button" onclick="window.cerrarModalProductosEntregar()" class="w-9 h-9 rounded-full bg-white/80 hover:bg-pink-500 text-slate-600 hover:text-white flex items-center justify-center transition-all duration-300 shadow-sm active:scale-95 group">
+                        <i class="fa-solid fa-xmark text-xs font-bold transition-transform duration-300 group-hover:rotate-90"></i>
+                    </button>
+                </div>
+                <div class="absolute -right-4 -bottom-4 text-pink-500/10 text-7xl -rotate-12 pointer-events-none">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+            </div>
+        </div>
+        <div class="p-6 overflow-y-auto flex-1 space-y-3" id="listaProductosEntregarSub"></div>
+    </div>
+</div>
+<div id="modalMapaSubcontratado" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[2000] hidden items-center justify-center p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+
+        <!-- CABECERA CON DEGRADADO Y BOTÓN DE CIERRE ANIMADO -->
+        <div class="p-5 pb-0 flex-shrink-0">
+            <div class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-[2rem] p-5 relative overflow-hidden shadow-sm">
+                <div class="relative z-10 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white border border-pink-200 flex items-center justify-center text-pink-600 shadow-sm">
+                            <i class="fa-solid fa-map-location-dot text-sm"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider font-sans">Navegación In-App</h3>
+                            <p class="text-[9px] text-pink-600 font-bold uppercase tracking-tight mt-0.5">Ruta optimizada en tiempo real</p>
+                        </div>
+                    </div>
+                    <!-- Botón de cierre con efecto de giro y hover rosa -->
+                    <button type="button" onclick="window.cerrarMapaSubcontratado()" class="w-9 h-9 rounded-full bg-white/80 hover:bg-pink-500 text-slate-600 hover:text-white flex items-center justify-center transition-all duration-300 shadow-sm active:scale-95 group">
+                        <i class="fa-solid fa-xmark text-xs font-bold transition-transform duration-300 group-hover:rotate-90"></i>
+                    </button>
+                </div>
+                <div class="absolute -right-4 -bottom-4 text-pink-500/10 text-6xl -rotate-12 pointer-events-none">
+                    <i class="fa-solid fa-map"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENEDOR DEL MAPA -->
+        <div class="p-5 pb-2">
+            <div class="w-full h-[360px] bg-slate-100 rounded-3xl overflow-hidden border border-pink-100 shadow-inner relative">
+                <div id="google-map-sub" class="w-full h-full"></div>
+            </div>
+        </div>
+
+        <!-- PIE DEL MODAL CON EL MISMO DEGRADADO Y BOTÓN ESTILIZADO -->
+        <div class="p-5 pt-2 flex-shrink-0">
+            <div class="bg-gradient-to-r from-purple-500/15 via-pink-500/15 to-rose-500/15 border border-pink-200/60 rounded-[2rem] p-4 flex items-center justify-between shadow-sm">
+                <span class="text-[9px] text-slate-600 font-black uppercase tracking-widest flex items-center gap-1.5 pl-1">
+                    <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span> GPS Activo Varius Online
+                </span>
+                <button type="button" onclick="window.cerrarMapaSubcontratado()" class="px-5 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-pink-500/20 transition-all active:scale-95 text-center">
+                    Entendido
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+<div id="toast-container" class="fixed top-10 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-3 pointer-events-none w-full max-w-sm px-4"></div>
+
+<!-- MODAL MAPA LOGÍSTICO (LEAFLET OPENSTREETMAP) -->
+<div id="modalMapaLogistico" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[300] p-4 font-sans select-none">
+    <div class="bg-white rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+        <div class="p-6 pb-4 border-b border-slate-50 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-black text-slate-800 uppercase tracking-wider">📍 Ubicación de Entrega</h3>
+                <p class="text-[10px] text-slate-400 font-medium">Mueve el mapa o arrastra el pin hasta el destino del cliente</p>
+            </div>
+            <button onclick="window.cerrarModalMapaLogistico()" class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 hover:bg-rose-50 hover:text-rose-500 flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="p-6 relative">
+            <div id="mapaLogisticoInstancia" class="w-full h-64 rounded-2xl border border-slate-100 shadow-inner z-10"></div>
+            <div class="mt-3 p-3 bg-indigo-50/50 rounded-xl border border-indigo-100/50">
+                <p id="txtCoordsFlotantes" class="text-[10px] font-mono font-bold text-indigo-600 text-center tracking-tight">
+                    Lat: --.---- | Lng: --.----
+                </p>
+            </div>
+        </div>
+        <div class="p-6 pt-0 flex gap-3">
+            <button type="button" onclick="window.cerrarModalMapaLogistico()" class="flex-1 py-3.5 rounded-[1.5rem] bg-slate-50 text-slate-500 border border-slate-200 font-bold text-[10px] uppercase tracking-wider hover:bg-slate-100 transition-all">
+                Cancelar
+            </button>
+            <button type="button" onclick="window.confirmarCoordenadasProducto()" class="flex-[1.5] py-3.5 rounded-[1.5rem] bg-indigo-600 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 transition-all">
+                Establecer Destino
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL RASTREO DE DISTRIBUCIÓN (ESTÉTICA PREMIUM Y UNIFICADA) -->
+<div id="trazabilidadModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 font-sans select-none antialiased">
+    <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[85vh]">
+
+        <!-- Cabecera del Modal Refinada -->
+        <div class="pt-6 pb-4 px-7 relative flex items-start justify-between bg-white border-b border-slate-100 flex-shrink-0 w-full">
+            <div>
+                <h3 id="trazabilidadTitulo" class="text-slate-900 font-black text-base tracking-wider leading-none uppercase font-sans">RASTREO DE DISTRIBUCIÓN</h3>
+                <span id="traceProductName" class="text-indigo-600 font-bold text-xs uppercase mt-1.5 tracking-tight truncate pr-4 block">Cargando producto...</span>
+            </div>
+            <button type="button" onclick="window.cerrarTrazabilidadModal()" class="w-9 h-9 rounded-full bg-slate-50 text-slate-400 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-100 border border-slate-100 flex items-center justify-center transition-all duration-200 active:scale-95 group flex-shrink-0">
+                <i class="fa-solid fa-xmark text-xs transition-transform duration-300 group-hover:rotate-90"></i>
+            </button>
+        </div>
+
+        <!-- Filtros Internos (Chofer y Estatus) con Dropdowns Redondeados -->
+        <div class="px-7 py-3.5 bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 border-b border-pink-100 flex-shrink-0 grid grid-cols-2 gap-3.5 font-sans">
+            <div>
+                <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1 ml-0.5">Filtrar Chofer</label>
+                <div class="relative">
+                    <select id="traceFilterMotorizado" class="w-full p-3 bg-white border border-pink-200/80 rounded-2xl text-[10px] font-black text-slate-700 uppercase outline-none cursor-pointer shadow-sm hover:border-purple-400 focus:border-purple-600 transition-all appearance-none pr-8">
+                        <option value="ALL">Todos los Choferes</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[9px] pointer-events-none"></i>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1 ml-0.5">Filtrar Estado</label>
+                <div class="relative">
+                    <select id="traceFilterEstatus" class="w-full p-3 bg-white border border-pink-200/80 rounded-2xl text-[10px] font-black text-slate-700 uppercase outline-none cursor-pointer shadow-sm hover:border-purple-400 focus:border-purple-600 transition-all appearance-none pr-8">
+                        <option value="ALL">Todos los Estados</option>
+                        <option value="PENDIENTE">PENDIENTE</option>
+                        <option value="ENTREGADO">ENTREGADO</option>
+                        <option value="DEVOLUCION">DEVOLUCION</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[9px] pointer-events-none"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor Dinámico de la Lista y Resumen con Scroll Limpio -->
+        <div id="trazabilidadList" class="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar bg-white">
+            <div class="flex flex-col items-center justify-center py-16 text-slate-400 font-sans">
+                <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600 mb-3"></i>
+                <span class="text-xs font-black uppercase tracking-widest text-slate-600">Escaneando Hojas de Ruta Vivas...</span>
+            </div>
+        </div>
+
+        <!-- Pie del Modal -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/60 text-center flex-shrink-0">
+            <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Información actualizada en tiempo real</span>
+        </div>
+
+    </div>
+</div>
 
 </body>
 

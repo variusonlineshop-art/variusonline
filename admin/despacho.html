@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Varius - Sistema de Despacho</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background-color: #f8fafc;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .glass-header {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(14px);
+      }
+      .compact-shadow {
+        box-shadow:
+          0 2px 8px -1px rgba(0, 0, 0, 0.05),
+          0 1px 3px -1px rgba(0, 0, 0, 0.03);
+        transition: all 0.2s ease;
+      }
+      .compact-shadow:hover {
+        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.08);
+      }
+      .qty-btn {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background-color: #cdb4ff;
+        color: #5b21b6;
+        transition: all 0.2s ease;
+        border: none;
+      }
+      .qty-btn:active {
+        scale: 0.9;
+        background: #f1f5f9;
+      }
+      .qty-btn:hover {
+        background-color: #bc99ff;
+        transform: scale(1.05);
+      }
+      .premium-shadow {
+        box-shadow:
+          0 10px 30px -5px rgba(0, 0, 0, 0.04),
+          0 4px 12px -5px rgba(0, 0, 0, 0.02);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .modal-emerald-style {
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        box-shadow:
+          0 20px 50px -12px rgba(0, 0, 0, 0.1),
+          0 0 15px rgba(16, 185, 129, 0.1);
+      }
+      #input-search:focus {
+        border: 1.5px solid #10b981;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="min-h-screen flex flex-col">
+      <!-- Header Unificado con Botón de Regresar con Hover Verde -->
+      <header
+        class="glass-header border-b border-slate-100 p-6 flex items-center justify-center sticky top-0 z-50"
+      >
+        <div
+          class="bg-white px-8 py-4 rounded-[2rem] border border-slate-200/80 shadow-sm flex items-center justify-between w-full max-w-2xl"
+        >
+          <button
+            onclick="location.replace('inventory.html')"
+            class="w-11 h-11 bg-white hover:bg-emerald-500 hover:text-white text-slate-700 rounded-2xl flex items-center justify-center transition-all shadow-sm border border-slate-200/60 active:scale-90 font-bold group cursor-pointer"
+            title="Regresar"
+          >
+            <i
+              class="fa-solid fa-arrow-left text-sm transition-transform group-hover:-translate-x-0.5"
+            ></i>
+          </button>
+          <div class="text-center">
+            <h1
+              class="text-slate-800 font-black tracking-tight text-base uppercase"
+            >
+              Módulo de Despacho
+            </h1>
+            <p
+              class="text-[9px] text-slate-400 font-bold tracking-[0.25em] uppercase mt-0.5"
+            >
+              Logística Varius
+            </p>
+          </div>
+          <div class="w-11"></div>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-2xl mx-auto w-full p-5 pb-52 space-y-10">
+        <!-- Sección 1: Responsable -->
+        <section id="step-1" class="space-y-6">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[11px] font-black shadow-lg"
+              >1</span
+            >
+            <h2
+              class="text-slate-800 font-black text-[12px] uppercase tracking-[0.2em]"
+            >
+              Responsable
+            </h2>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <button
+              id="btn-tipo-interno"
+              onclick="window.seleccionarTipoMoto('interno')"
+              class="group p-4 bg-white border border-slate-100 rounded-[1.5rem] flex flex-col items-center gap-2 transition-all premium-shadow"
+            >
+              <div
+                class="w-12 h-12 bg-slate-50 text-slate-400 group-[.border-emerald-500]:bg-emerald-50 group-[.border-emerald-500]:text-emerald-500 rounded-xl flex items-center justify-center transition-colors"
+              >
+                <i class="fa-solid fa-user-check text-xl"></i>
+              </div>
+              <span
+                class="text-[9px] font-black uppercase tracking-widest text-slate-500 group-[.border-emerald-500]:text-emerald-600"
+                >Interno</span
+              >
+            </button>
+            <button
+              id="btn-tipo-externo"
+              onclick="window.seleccionarTipoMoto('externo')"
+              class="group p-4 bg-white border border-slate-100 rounded-[1.5rem] flex flex-col items-center gap-2 transition-all premium-shadow"
+            >
+              <div
+                class="w-12 h-12 bg-slate-50 text-slate-400 group-[.border-amber-500]:bg-amber-50 group-[.border-amber-500]:text-amber-500 rounded-xl flex items-center justify-center transition-colors"
+              >
+                <i class="fa-solid fa-truck-fast text-xl"></i>
+              </div>
+              <span
+                class="text-[9px] font-black uppercase tracking-widest text-slate-500 group-[.border-amber-500]:text-amber-600"
+                >Externo</span
+              >
+            </button>
+          </div>
+
+          <!-- Contenedor con relative e icono de flecha integrado -->
+          <div class="relative w-full">
+            <select
+              id="lista-motorizados"
+              class="w-full h-16 bg-white border border-slate-200/80 rounded-[1.5rem] px-8 pr-14 text-sm font-bold text-slate-700 hidden premium-shadow outline-none appearance-none cursor-pointer focus:border-purple-400 focus:ring-4 focus:ring-purple-500/10 transition-all"
+            ></select>
+            <!-- Botón indicador derecho -->
+            <div
+              class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-slate-400"
+            >
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sección 2: Mercancía -->
+        <section
+          id="step-2"
+          class="space-y-6 opacity-30 pointer-events-none transition-all duration-700"
+        >
+          <div class="flex items-center gap-3">
+            <span
+              class="w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[11px] font-black shadow-lg"
+              >2</span
+            >
+            <h2
+              class="text-slate-800 font-black text-[12px] uppercase tracking-[0.2em]"
+            >
+              Mercancía
+            </h2>
+          </div>
+
+          <!-- Contenedor con degradado rosa/púrpura y botones ajustados -->
+          <div
+            class="bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 backdrop-blur-xl p-6 rounded-[2.5rem] shadow-2xl border border-pink-200/50 space-y-4"
+          >
+            <div class="flex gap-4">
+              <!-- Botón Escanear sin fondo verde fijo, estilo limpio del contenedor -->
+              <button
+                class="flex-1 h-16 bg-white hover:bg-slate-50 border border-slate-200/60 text-slate-700 rounded-[1.75rem] flex items-center justify-center gap-4 shadow-sm active:scale-95 transition-all"
+              >
+                <i class="fa-solid fa-barcode text-xl text-slate-500"></i>
+                <span class="text-[11px] font-black uppercase tracking-widest"
+                  >Escanear Producto</span
+                >
+              </button>
+              <!-- Botón de Búsqueda con hover en rosa fuerte -->
+              <button
+                onclick="window.abrirBusquedaManual()"
+                class="w-16 h-16 bg-white hover:bg-pink-600 hover:text-white border border-slate-200/60 text-slate-600 rounded-[1.75rem] flex items-center justify-center shadow-sm active:scale-95 transition-all"
+              >
+                <i class="fa-solid fa-magnifying-glass text-lg"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="lista-despacho-items" class="space-y-5 pt-2"></div>
+
+          <!-- Resumen de Totales con degradado -->
+          <div
+            id="resumen-totales"
+            class="bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 backdrop-blur-xl p-6 rounded-[2.5rem] shadow-2xl border border-pink-200/50 hidden space-y-4"
+          >
+            <div class="flex justify-between items-center text-slate-600 px-2">
+              <span class="text-[10px] font-black uppercase tracking-wider"
+                >Unidades Totales</span
+              >
+              <span
+                id="txt-total-items"
+                class="text-xs font-black text-slate-800 font-mono"
+                >0</span
+              >
+            </div>
+            <div
+              class="flex justify-between items-center pt-4 border-t border-pink-200/40 px-2"
+            >
+              <span
+                class="text-[10px] font-black uppercase tracking-widest text-slate-500"
+                >Total Estimado:</span
+              >
+              <span
+                id="txt-total-general"
+                class="font-[900] text-2xl text-emerald-600 tracking-tighter tabular-nums"
+                >$0,00</span
+              >
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Modal de Motorizado Externo -->
+      <div
+        id="externoModal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[200]"
+      >
+        <div
+          class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-purple-100 flex flex-col"
+        >
+          <div
+            class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50"
+          >
+            <div>
+              <h3
+                class="text-slate-800 font-black text-sm tracking-tight uppercase flex items-center"
+              >
+                <i class="fa-solid fa-motorcycle text-amber-500 mr-2.5"></i>
+                Registrar Motorizado Externo
+              </h3>
+              <p
+                class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1"
+              >
+                Aprovisionamiento en Caliente
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="window.closeExternoModal()"
+              class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors shadow-sm border border-slate-100"
+            >
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+          <form id="externoForm" class="p-6 space-y-4">
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Nombre Completo</label
+              >
+              <input
+                type="text"
+                id="extName"
+                required
+                placeholder="Ej. Carlos Mendoza"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Correo Electrónico</label
+              >
+              <input
+                type="email"
+                id="extEmail"
+                required
+                placeholder="externo@varius.com"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Teléfono Móvil</label
+              >
+              <input
+                type="tel"
+                id="extPhone"
+                required
+                placeholder="0412..."
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Contraseña del Chofer</label
+              >
+              <input
+                type="password"
+                id="extPassword"
+                required
+                placeholder="••••••••"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div
+              class="flex justify-end gap-3 pt-4 border-t border-slate-100 mt-6"
+            >
+              <button
+                type="button"
+                onclick="window.closeExternoModal()"
+                class="px-5 py-3 rounded-xl text-slate-400 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                id="btnSubmitExterno"
+                class="px-6 py-3 rounded-xl text-white bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-200 transition-all active:scale-95 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2"
+              >
+                <i class="fa-solid fa-cloud-arrow-up"></i> Registrar y Añadir
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- Modal de Motorizado Interno (NUEVO) -->
+      <div
+        id="internoModal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[200]"
+      >
+        <div
+          class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-emerald-100 flex flex-col"
+        >
+          <div
+            class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50"
+          >
+            <div>
+              <h3
+                class="text-slate-800 font-black text-sm tracking-tight uppercase flex items-center"
+              >
+                <i class="fa-solid fa-user-plus text-emerald-500 mr-2.5"></i>
+                Registrar Motorizado Interno
+              </h3>
+              <p
+                class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1"
+              >
+                Aprovisionamiento en Caliente (Flota Propia)
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="window.closeInternoModal()"
+              class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors shadow-sm border border-slate-100"
+            >
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+          <form id="internoForm" class="p-6 space-y-4">
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Nombre Completo</label
+              >
+              <input
+                type="text"
+                id="intName"
+                required
+                placeholder="Ej. Betania Fleitas"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Correo Electrónico</label
+              >
+              <input
+                type="email"
+                id="intEmail"
+                required
+                placeholder="interno@varius.com"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Teléfono Móvil</label
+              >
+              <input
+                type="tel"
+                id="intPhone"
+                required
+                placeholder="0412..."
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1"
+                >Contraseña del Chofer</label
+              >
+              <input
+                type="password"
+                id="intPassword"
+                required
+                placeholder="••••••••"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-700 shadow-sm"
+              />
+            </div>
+            <div
+              class="flex justify-end gap-3 pt-4 border-t border-slate-100 mt-6"
+            >
+              <button
+                type="button"
+                onclick="window.closeInternoModal()"
+                class="px-5 py-3 rounded-xl text-slate-400 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                id="btnSubmitInterno"
+                class="px-6 py-3 rounded-xl text-white bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-200 transition-all active:scale-95 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2"
+              >
+                <i class="fa-solid fa-cloud-arrow-up"></i> Registrar y Añadir
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Footer Confirmar Despacho -->
+      <footer
+        id="footer-confirmar"
+        class="fixed bottom-0 left-0 right-0 p-8 bg-white/90 backdrop-blur-xl border-t border-slate-100 translate-y-full transition-transform duration-500 z-50"
+      >
+        <div class="max-w-2xl mx-auto">
+          <button
+            onclick="window.confirmarSalida()"
+            class="w-full h-16 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[1.75rem] font-black uppercase tracking-[0.3em] shadow-xl shadow-emerald-200 active:scale-95 transition-all"
+          >
+            Confirmar Despacho
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Modal de Búsqueda Manual -->
+    <div
+      id="modal-busqueda"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden items-end md:items-center justify-center p-0 md:p-6"
+    >
+      <div
+        class="bg-white w-full max-w-xl rounded-t-[3rem] md:rounded-[3rem] shadow-2xl flex flex-col h-[85vh] md:h-[75vh] overflow-hidden modal-emerald-style"
+      >
+        <div class="p-8 border-b border-slate-50 flex flex-col gap-6">
+          <div class="flex items-center justify-between">
+            <h3 class="text-slate-800 font-black text-xl tracking-tight">
+              Inventario Varius
+            </h3>
+            <button
+              onclick="window.cerrarBusquedaManual()"
+              class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400"
+            >
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+          </div>
+          <div class="relative mb-4">
+            <input
+              type="text"
+              id="input-buscador-modal"
+              placeholder="Buscar por nombre o SKU..."
+              class="w-full h-12 bg-slate-50 border border-slate-200/80 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:border-purple-400 focus:bg-white transition-all shadow-inner"
+              oninput="renderResultados(this.value)"
+            />
+            <div
+              class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"
+            >
+              <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            </div>
+          </div>
+        </div>
+        <div
+          id="resultados-contenedor"
+          class="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Toast de Notificaciones -->
+    <div
+      id="toast-container"
+      class="fixed top-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 pointer-events-none px-4 w-full max-w-sm"
+      style="z-index: 999999 !important"
+    >
+      <div
+        id="toast-notification"
+        class="bg-white/90 backdrop-blur-xl border border-emerald-100 p-4 rounded-[1.5rem] premium-shadow flex items-center gap-4 min-w-[320px] translate-y-[-150%] transition-transform duration-500 ease-in-out"
+      >
+        <div
+          class="w-10 h-10 bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-200"
+        >
+          <i class="fa-solid fa-check text-sm"></i>
+        </div>
+        <div>
+          <h4
+            class="text-[11px] font-black text-slate-800 uppercase tracking-widest"
+          >
+            Éxito
+          </h4>
+          <p
+            id="toast-message"
+            class="text-[10px] text-slate-500 font-medium"
+          ></p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="../assets/js/despacho-manager.js"></script>
+  </body>
+</html>
