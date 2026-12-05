@@ -7,7 +7,7 @@
     <title>Iniciar sesión | Varius Online</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1976d2">
 
     <style>
@@ -56,7 +56,7 @@
         // Registro de Service Worker
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", function () {
-                navigator.serviceWorker.register("/service-worker.js")
+                navigator.serviceWorker.register("service-worker.js")
                     .then(reg => console.log("ServiceWorker registrado:", reg.scope))
                     .catch(err => console.log("Error al registrar ServiceWorker:", err));
             });

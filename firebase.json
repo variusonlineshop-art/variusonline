@@ -1,12 +1,7 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**",
-      "funciones/**"
-    ],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "funciones/**"],
     "rewrites": [
       {
         "source": "**",
@@ -14,15 +9,26 @@
       }
     ]
   },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "functions": [
     {
       "source": "funciones",
       "codebase": "default",
-      "ignore": [
-        "node_modules/**",
-        ".git/**",
-        "firebase-debug.log"
-      ]
+      "ignore": ["node_modules/**", ".git/**", "firebase-debug.log"]
     }
-  ]
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8180 },
+    "storage": { "port": 9399 },
+    "hosting": { "port": 5100 },
+    "ui": { "port": 4100 },
+    "singleProjectMode": true
+  }
 }
