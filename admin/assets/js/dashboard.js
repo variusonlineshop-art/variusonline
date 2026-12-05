@@ -2,7 +2,7 @@
 // Responsive dashboard utilities: mobile overlay, collapse, hash navigation, logout binding.
 // Requires auth.js exports logout().
 
-import { logout } from './auth.js';
+import { logout } from '../../../assets/js/auth.js';
 
 export function initDashboard() {
     setupSidebar();
