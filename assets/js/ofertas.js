@@ -176,8 +176,9 @@ function createProductCard(p) {
 
 /* ---------- Copy link ---------- */
 function buildAddLink(productId) {
-  const origin = window.location.origin;
-  return `${origin}/tiendita.com/carrito.html?add=${encodeURIComponent(productId)}&openCart=1`;
+  const url = new URL('../../carrito.html', import.meta.url);
+  url.search = new URLSearchParams({ add: productId, openCart: '1' }).toString();
+  return url.href;
 }
 async function copyToClipboard(text) {
   try {

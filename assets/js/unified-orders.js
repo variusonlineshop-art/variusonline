@@ -335,7 +335,7 @@ function render() {
         const items = (o.items && Array.isArray(o.items) ? o.items.map(it => `${it.name || it.title} x${it.quantity || it.qty || 1}`).join(', ') : '');
         card.innerHTML = `
       <div class="order-card-header">
-        <div class="order-card-avatar"><img src="assets/img/avatar-placeholder.png" alt=""></div>
+        <div class="order-card-avatar"><img src="${new URL('../img/placeholder.png', import.meta.url).href}" alt=""></div>
         <div class="order-card-cust">
           <div class="order-card-cust-name">${escapeHtml(cname)}</div>
           <div class="order-card-cust-address small-muted">${escapeHtml((o.customerData && o.customerData.address) || '')}</div>
@@ -565,7 +565,7 @@ onAuthStateChanged(auth, async (user) => {
     if (!user) {
         // Not authenticated - redirect to login or attempt to show public data
         console.warn('Usuario no autenticado. Redirigiendo a login...');
-        window.location.href = '/index.html';
+        window.location.href = new URL('../../login.html', import.meta.url).href;
         return;
     }
     currentUser = user;

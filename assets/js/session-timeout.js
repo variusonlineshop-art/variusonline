@@ -2,6 +2,8 @@
 // Requisitos: auth.js debe exportar `logout(redirectTo = '/login.html')`.
 import { logout } from './auth.js';
 
+const LOGIN_URL = new URL('../../login.html', import.meta.url).href;
+
 const WARNING_TIME = 25 * 60 * 1000; // 25 min
 const LOGOUT_TIME = 60 * 60 * 1000;  // 60 min
 
@@ -87,12 +89,12 @@ function hideWarning() {
 
 async function doLogout() {
     try {
-        // Llamamos a logout exportado por auth.js; por defecto redirige a /login.html
-        await logout('../login.html');
+        // Llamamos a logout exportado por auth.js; redirige al login de la app
+        await logout(LOGIN_URL);
     } catch (err) {
         console.error('Error en logout:', err);
         // Fallback: navegar directamente
-        window.location.href = '../login.html';
+        window.location.href = LOGIN_URL;
     }
 }
 

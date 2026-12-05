@@ -675,7 +675,7 @@ function wireQuickModalLogic() {
         };
         closeCreated?.addEventListener('click', closeCreatedCommon);
         closeCreatedBtn?.addEventListener('click', closeCreatedCommon);
-        viewAllBtn?.addEventListener('click', () => { window.location.href = new URL('product.html', window.location.href).toString(); });
+        viewAllBtn?.addEventListener('click', () => { window.location.href = new URL('../../admin/product.html', import.meta.url).href; });
     });
 }
 

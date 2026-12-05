@@ -724,7 +724,7 @@ function openProductModal(product) {
     }
 
     viewFull.style.display = 'none';
-    viewFull.onclick = () => { window.location.href = `product.html?product=${encodeURIComponent(product.id)}`; };
+    viewFull.onclick = () => { window.location.href = `producto.html?id=${encodeURIComponent(product.id)}`; };
 
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');

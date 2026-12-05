@@ -262,7 +262,7 @@ if (applyHistFilters) applyHistFilters.addEventListener('click', loadAndRender);
 if (clearHistFilters) clearHistFilters.addEventListener('click', () => { if (histFrom) histFrom.value = ''; if (histTo) histTo.value = ''; if (histSearch) histSearch.value = ''; loadAndRender(); });
 
 onAuthStateChanged(auth, async (user) => {
-    if (!user) { window.location.href = '/index.html'; return; }
+    if (!user) { window.location.href = new URL('../../login.html', import.meta.url).href; return; }
     currentUser = user;
     try {
         const userDoc = await getDoc(doc(db, 'users', user.uid));

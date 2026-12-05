@@ -13,10 +13,12 @@ const db = getFirestore(app);
 
 // Map para redirigir según rol (ajusta rutas si están en otro subpath)
 const ROLE_ROUTES = {
-    vendedor: 'vendedor.html',
-    motorizado: 'motorizado.html',
-    administrador: 'administrador.html'
+    vendedor: '../../admin/vendedor.html',
+    motorizado: '../../admin/motorizado.html',
+    administrador: '../../admin/administrador.html',
+    gerente: '../../admin/gerente.html'
 };
+const DEFAULT_LOGIN_URL = new URL('../../login.html', import.meta.url).href;
 
 /**
  * getUserRole
@@ -47,7 +49,7 @@ export async function getUserRole(uid) {
  * Nota: es sólo una guardia UI; ADEMÁS debes aplicar reglas de seguridad en Firestore (se muestra abajo).
  */
 export function requireRole(allowedRoles = [], opts = {}) {
-    const redirectTo = opts.redirectTo || '/index.html';
+    const redirectTo = opts.redirectTo || DEFAULT_LOGIN_URL;
 
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
@@ -60,14 +62,15 @@ export function requireRole(allowedRoles = [], opts = {}) {
             const role = await getUserRole(user.uid);
             if (!role) {
                 // si no existe role en doc, opcionalmente crearlo o redirigir a login
-                // por seguridad, redirigimos al index
+                // por seguridad, redirigimos al login
                 console.warn('Usuario sin role; redirigiendo.');
                 window.location.href = redirectTo;
                 return;
             }
             // si el role no está permitido, redirigir al home correspondiente
             if (!allowedRoles.includes(role)) {
-                const dest = ROLE_ROUTES[role] || redirectTo;
+                const route = ROLE_ROUTES[role];
+                const dest = route ? new URL(route, import.meta.url).href : redirectTo;
                 window.location.href = dest;
                 return;
             }

@@ -9,18 +9,18 @@ const db = getFirestore(app);
 
 // Mapear rutas por rol para redirección; ajusta rutas si usas distintas
 const ROLE_ROUTES = {
-    vendedor: 'vendedor.html',
-    motorizado: 'motorizado.html',
+    vendedor: '../../admin/vendedor.html',
+    motorizado: '../../admin/motorizado.html',
     administrador: '' // administrador se queda en la página actual (no redirigir)
 };
+const LOGIN_URL = new URL('../../login.html', import.meta.url).href;
 
 let resolved = false;
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
-        // No autenticado => redirigir al index (file at root)
-        const redirectUrl = new URL('index.html', window.location.href).toString();
-        window.location.href = redirectUrl;
+        // No autenticado => redirigir al login
+        window.location.href = LOGIN_URL;
         return;
     }
 
@@ -30,17 +30,17 @@ onAuthStateChanged(auth, async (user) => {
         const snap = await getDoc(userRef);
         const role = (snap.exists() && snap.data().role) ? snap.data().role : 'vendedor';
         if (role !== 'administrador') {
-            const route = ROLE_ROUTES[role] || 'index.html';
+            const route = ROLE_ROUTES[role];
             // redirigir a la ruta correspondiente
-            window.location.href = new URL(route, window.location.href).toString();
+            window.location.href = route ? new URL(route, import.meta.url).href : LOGIN_URL;
             return;
         }
         // si es administrador, dejamos continuar
         resolved = true;
     } catch (err) {
         console.error('auth-guard: error verificando rol', err);
-        // En caso de error al verificar rol, redirigir al index por seguridad
-        window.location.href = new URL('index.html', window.location.href).toString();
+        // En caso de error al verificar rol, redirigir al login por seguridad
+        window.location.href = LOGIN_URL;
     }
 });
 

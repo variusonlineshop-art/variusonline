@@ -200,7 +200,7 @@ async function subirTodasLasImagenes(productSkuOrId, imagesArray) {
             let imgObj = imagesArray[i];
 
             if (!imgObj.isUploaded) {
-                const imgRef = storageRef(storage, `products/${productSkuOrId}/${Date.now()}_${i}.jpg`);
+                const imgRef = storageRef(storage, `product/${productSkuOrId}/${Date.now()}_${i}.jpg`);
 
                 await new Promise((resolve, reject) => {
                     const uploadTask = uploadBytesResumable(imgRef, imgObj.file);
@@ -237,15 +237,14 @@ async function subirTodasLasImagenes(productSkuOrId, imagesArray) {
 
 // FUNCIONES DE COPIADO DE ENLACE
 function buildAddLinkForPublic(productId) {
-    const origin = window.location.origin;
-    const publicPath = '/carrito.html';
-    const params = new URLSearchParams({
+    const url = new URL('../../carrito.html', import.meta.url);
+    url.search = new URLSearchParams({
         add: productId,
         openCart: '1',
         hideProducts: '1',
         utm_source: 'instagram'
-    });
-    return `${origin}${publicPath}?${params.toString()}`;
+    }).toString();
+    return url.href;
 }
 
 async function copyProductLink(id) {
@@ -742,7 +741,7 @@ function renderizarTabla(datos = productos) {
             <tr class="border-b border-slate-50 transition-all ${claseFila}">
                 <td class="px-6 py-4">
                     <div class="flex items-center gap-4">
-                        <div class="img-slider relative w-12 h-12 flex-shrink-0 cursor-pointer overflow-hidden rounded-lg shadow-sm" 
+                        <div class="img-slider relative w-12 h-12 flex-shrink-0 cursor-pointer overflow-hidden rounded-lg shadow-sm"
                              onclick='abrirGaleria(${JSON.stringify(p.images)})'>
                             ${fotosHTML}
                         </div>
@@ -769,12 +768,12 @@ function renderizarTabla(datos = productos) {
                     <div class="flex justify-center gap-2">
                         <button onclick="copyProductLink('${p.id}')" title="Copiar enlace" class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all"><i class="fas fa-link text-xs"></i></button>
 
-                        <button onclick="${p.isCombo ? `abrirModalCombo('edit', '${p.id}')` : `abrirModal('edit', '${p.id}')`}" title="Editar producto/combo" class="admin-only w-8 h-8 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-500 hover:text-white transition-all"><i class="fas fa-pen text-xs"></i></button>                        
-                        
+                        <button onclick="${p.isCombo ? `abrirModalCombo('edit', '${p.id}')` : `abrirModal('edit', '${p.id}')`}" title="Editar producto/combo" class="admin-only w-8 h-8 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-500 hover:text-white transition-all"><i class="fas fa-pen text-xs"></i></button>
+
                         <button onclick="abrirModalCompartir('${p.id}')" title="Compartir producto" class="admin-only w-8 h-8 rounded-lg bg-yellow-50 text-yellow-500 hover:bg-yellow-400 hover:text-white transition-all">
                             <i class="fas fa-share-alt text-xs"></i>
                         </button>
-                        
+
                         <button onclick="suspender('${p.id}')" title="Pausar / Activar" class="admin-only w-8 h-8 rounded-lg bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition-all"><i class="fas fa-ban text-xs"></i></button>
                     </div>
                 </td>

@@ -310,6 +310,8 @@ export function openContactModal(orderId) {
     const formattedPhone = phone && !phone.startsWith('+') ? `+${phone}` : phone;
 
     const modal = document.getElementById('contactModal');
+    if (!modal) return;
+    modal.dataset.orderId = orderId;
     
     // Configurar el botón de llamada
     const callBtn = document.getElementById('contactCallBtn');

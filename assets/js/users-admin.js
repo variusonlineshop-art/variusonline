@@ -1392,13 +1392,14 @@ window.addEventListener('presence:list', (e) => {
 });
 
 onAuthStateChanged(auth, async (user) => {
-    if (!user) { window.location.href = 'index.html'; return; }
+    const loginUrl = new URL('../../login.html', import.meta.url).href;
+    if (!user) { window.location.href = loginUrl; return; }
     try {
         const s = await getDoc(doc(db, 'users', user.uid));
         if (s.exists()) {
             const r = s.data().role;
-            if (r !== 'administrador') { window.location.href = `/admin/${r}.html`; return; }
-        } else { window.location.href = 'index.html'; return; }
+            if (r !== 'administrador') { window.location.href = new URL(`../../admin/${r}.html`, import.meta.url).href; return; }
+        } else { window.location.href = loginUrl; return; }
     } catch (err) { console.error(err); }
 
     // CARGAR PRIMERO LOS ROLES Y LUEGO LOS USUARIOS

@@ -342,7 +342,7 @@ function renderCards(list) {
 
         card.innerHTML = `
       <div class="order-card-header">
-        <div class="order-card-avatar"><img src="assets/img/avatar-placeholder.png" alt=""></div>
+        <div class="order-card-avatar"><img src="${new URL('../img/placeholder.png', import.meta.url).href}" alt=""></div>
         <div class="order-card-cust">
           <div class="order-card-cust-name">${escapeHtml(cname)}</div>
           <div class="order-card-cust-address">${escapeHtml(address)}</div>
@@ -979,7 +979,7 @@ document.addEventListener('keydown', (e) => {
 /* ================= AUTH & START ================= */
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
-        window.location.href = '/index.html';
+        window.location.href = new URL('../../login.html', import.meta.url).href;
         return;
     }
     currentUser = user;
@@ -992,9 +992,9 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     if (currentUserRole !== 'vendedor') {
-        if (currentUserRole === 'administrador') window.location.href = '/admin/administrador.html';
-        else if (currentUserRole === 'motorizado') window.location.href = '/admin/motorizado.html';
-        else window.location.href = '/index.html';
+        if (currentUserRole === 'administrador') window.location.href = new URL('../../admin/administrador.html', import.meta.url).href;
+        else if (currentUserRole === 'motorizado') window.location.href = new URL('../../admin/motorizado.html', import.meta.url).href;
+        else window.location.href = new URL('../../login.html', import.meta.url).href;
         return;
     }
 

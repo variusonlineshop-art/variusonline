@@ -1645,8 +1645,8 @@ document.addEventListener('keydown', (e) => {
 /* ================= AUTH & START ================= */
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
-        // Redirigir a la página de inicio de sesión o index
-        window.location.href = '../index.html';
+        // Redirigir a la página de inicio de sesión
+        window.location.href = new URL('../../login.html', import.meta.url).href;
         return;
     }
     currentUser = user;
