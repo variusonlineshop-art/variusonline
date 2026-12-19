@@ -17,11 +17,14 @@ import {
   setDoc,
   updateDoc,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig } from "/assets/js/firebase-config.js";
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 window.db = db;
-
+console.warn(
+  "🧪 [PRUEBA IDENTIDAD ARCHIVO]: comunicaciones-admin.js cargado a las",
+  new Date().toISOString(),
+);
 // ☁️ BLINDAJE ABSOLUTO: Cero emulador local bajo ninguna circunstancia
 console.log(
   "☁️ [VARIUS DESPACHO]: Conectado estrictamente a la NUBE de Producción de Firestore.",
@@ -1478,7 +1481,7 @@ window.autocompletarFabricaCatalogoConIA = async function () {
       const modelo = window.VARIUS_IA_CONFIG?.MODELO || "gemini-2.5-flash";
       if (apiKey) {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
-        const prompt = `Eres el asistente comercial de VariUs (variusonline.shop).
+        const prompt = `Eres el asistente comercial de VariUs (variusonline.com).
 Analiza este cliente y genera una propuesta para su catálogo VIP:
 - Cliente: ${nombreCliente}
 - Origen: ${origenCliente}
@@ -2212,7 +2215,7 @@ window.solicitarBajaSuscriptor = function (btn) {
         if (!servicioAnalitica) {
           console.log("⏱️ [VariUs]: Objeto global no detectado...");
           const moduloAnalitica =
-            await import("./AnalyticsService.js");
+            await import("/assets/js/AnalyticsService.js");
           servicioAnalitica = window.AnalyticsService;
         }
         if (
@@ -3123,6 +3126,22 @@ async function escucharCatalogosVIPTiempoReal() {
           badgeHistorial = `<span class="px-2 py-1 text-[9px] font-black bg-purple-50 text-purple-600 border border-purple-100 rounded-md">📢 Env: ${fechaFormateada}</span>`;
         }
         const tr = document.createElement("tr");
+
+        const enviosCount = Number(data.enviosCount) || 0;
+        const aceptacionesCount = Number(data.aceptacionesCount) || 0;
+        const tasaAceptacion =
+          enviosCount > 0
+            ? Math.min(100, Math.round((aceptacionesCount / enviosCount) * 100))
+            : null;
+
+        const badgeTasa =
+          tasaAceptacion === null
+            ? `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-black">—</span>`
+            : tasaAceptacion >= 50
+              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 text-[10px] font-black">${tasaAceptacion}%</span>`
+              : tasaAceptacion >= 20
+                ? `<span class="px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-700 border border-amber-500/20 text-[10px] font-black">${tasaAceptacion}%</span>`
+                : `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-black">${tasaAceptacion}%</span>`;
         tr.className =
           "border-b border-slate-100 hover:bg-slate-50/80 transition-colors text-slate-800 text-xs font-semibold tracking-normal subpixel-antialiased animate-in fade-in";
         tr.innerHTML = `
@@ -3159,6 +3178,15 @@ async function escucharCatalogosVIPTiempoReal() {
                     <div class="inline-flex items-center justify-center [&_*]:!text-[10px] [&_*]:!font-black [&_*]:uppercase [&_*]:tracking-wider px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl shadow-sm text-slate-700">
                         ${badgeHistorial}
                     </div>
+                </td>
+                <td class="p-4 text-center font-mono font-black text-slate-900 text-xs">
+                    ${enviosCount}
+                </td>
+                <td class="p-4 text-center font-mono font-black text-emerald-700 text-xs">
+                    ${aceptacionesCount}
+                </td>
+                <td class="p-4 text-center">
+                    ${badgeTasa}
                 </td>
                 <td class="p-4 text-right">
                     <div class="flex items-center justify-end gap-2">
@@ -3440,8 +3468,16 @@ window.abrirModalClientesPorMotivoBaja = async function (
 };
 
 window.despacharCatalogoWhatsApp = async function (idLink, clienteNombre) {
+  const idCatalogo = String(idLink || "")
+    .trim()
+    .toLowerCase();
+  if (!idCatalogo) {
+    console.warn("⚠️ [VariUs Online]: idLink inválido para despacho VIP.");
+    return;
+  }
+
   console.log(
-    `📡 [VariUs Online]: Iniciando despacho del catálogo: ${idLink} para ${clienteNombre}`,
+    `📡 [VariUs Online]: Iniciando despacho del catálogo: ${idCatalogo} para ${clienteNombre}`,
   );
 
   const normalizarTexto = (txt) =>
@@ -3518,16 +3554,17 @@ window.despacharCatalogoWhatsApp = async function (idLink, clienteNombre) {
   }
 
   try {
-    const docRef = doc(db, "catalogos_medida", idLink.trim().toLowerCase());
+    const docRef = doc(db, "catalogos_medida", idCatalogo);
     await updateDoc(docRef, {
       fechaEnvio: serverTimestamp(),
       statusEnvio: "ENVIADO",
+      enviosCount: increment(1),
     });
     console.log(
-      "✅ [VariUs Online]: Auditoría asentada con éxito en Firestore.",
+      "✅ [VariUs Online]: Auditoría y contador de envíos asentados en Firestore.",
     );
-    const urlCatalogoPublico = `https://variusonline.shop/catalogo.html?id=${idLink.trim().toLowerCase()}`;
-    const textoMensaje = `📢 *PROPUESTA EXCLUSIVA VIP — VARIUS ONLINE*\n\nEstimado equipo de *${clienteNombre.toUpperCase()}*,\nSu propuesta a medida ya ha sido configurada en Varius Online con tarifas preferenciales.\n\nPuede revisar cantidades y precios netos haciendo clic en su enlace exclusivo de acceso:\n🔗 ${urlCatalogoPublico}\n\n_Precios válidos por tiempo limitado._ 🏎️💨`;
+    const urlCatalogoPublico = `https://variusonline.com/catalogo.html?id=${idCatalogo}`;
+    const textoMensaje = `📢 *PROPUESTA EXCLUSIVA VIP — VARIUS ONLINE*\n\nEstimado equipo de *${String(clienteNombre || "CLIENTE VIP").toUpperCase()}*,\nSu propuesta a medida ya ha sido configurada en Varius Online con tarifas preferenciales.\n\nPuede revisar cantidades y precios netos haciendo clic en su enlace exclusivo de acceso:\n🔗 ${urlCatalogoPublico}\n\n_Precios válidos por tiempo limitado._ 🏎️💨`;
     const urlWhatsAppAPI = `https://wa.me/${telefonoCliente}?text=${encodeURIComponent(textoMensaje)}`;
     window.open(urlWhatsAppAPI, "_blank");
   } catch (error) {
@@ -3650,7 +3687,7 @@ function solicitarTelefonoModal(clienteNombre) {
 }
 
 window.copiarEnlaceVIPDinamico = function (idLink) {
-  const urlCompleta = new URL(`../../catalogo.html?id=${encodeURIComponent(idLink)}`, import.meta.url).href;
+  const urlCompleta = `${window.location.protocol}//${window.location.host}/catalogo.html?id=${idLink}`;
   navigator.clipboard
     .writeText(urlCompleta)
     .then(() => {
@@ -3737,18 +3774,64 @@ window.guardarCatalogoAMedida = async (idEnlaceCorto, datosCatalogo) => {
     .toLowerCase()
     .replace(/\s+/g, "-");
   if (!idLimpio) return { exito: false, msg: "ID de enlace inválido" };
+
+  const TELEFONO_RESPALDO_EMPRESA = "584125035325";
+
+  const _normalizarTelefonoRegistrado = (raw = "") => {
+    let d = String(raw || "").replace(/\D+/g, "");
+    if (!d) return "";
+    if (d.startsWith("0") && d.length === 11) d = `58${d.slice(1)}`;
+    else if (d.length === 10) d = `58${d}`;
+    return d;
+  };
+
+  let telefonoEmisor = "";
+  let emisorUid = "";
+
+  try {
+    const authMod =
+      await import("https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js");
+    const authInst =
+      typeof auth !== "undefined" && auth ? auth : authMod.getAuth();
+    const usuarioActual = authInst?.currentUser || null;
+
+    if (usuarioActual?.uid) {
+      emisorUid = usuarioActual.uid;
+      const userSnap = await getDoc(doc(db, "users", usuarioActual.uid));
+      if (userSnap.exists()) {
+        telefonoEmisor = _normalizarTelefonoRegistrado(userSnap.data()?.phone);
+      }
+    }
+  } catch (errUser) {
+    console.warn(
+      "⚠️ [VariUs VIP]: No se pudo obtener el teléfono registrado del usuario en users/<uid>:",
+      errUser,
+    );
+  }
+
+  telefonoEmisor = telefonoEmisor || TELEFONO_RESPALDO_EMPRESA;
+
   try {
     const docRef = doc(db, "catalogos_medida", idLimpio);
-    await setDoc(docRef, {
-      clienteDestino: datosCatalogo.cliente.toUpperCase().trim(),
-      tituloCatalogo: datosCatalogo.titulo.toUpperCase().trim(),
-      descripcion: datosCatalogo.descripcion.trim(),
+    const payload = {
+      clienteDestino: String(datosCatalogo.cliente || "")
+        .toUpperCase()
+        .trim(),
+      tituloCatalogo: String(datosCatalogo.titulo || "")
+        .toUpperCase()
+        .trim(),
+      descripcion: String(datosCatalogo.descripcion || "").trim(),
       fechaCreacion: serverTimestamp(),
       status: "ACTIVO",
       productos: datosCatalogo.productos,
-    });
-    const urlCorrecta = new URL(`../../catalogo.html?id=${encodeURIComponent(idLimpio)}`, import.meta.url).href;
-    return { exito: true, urlGenerada: urlCorrecta };
+      telefonoEmisor,
+    };
+    if (emisorUid) payload.emisorUid = emisorUid;
+
+    await setDoc(docRef, payload, { merge: true });
+
+    const urlCorrecta = `${window.location.protocol}//${window.location.host}/catalogo.html?id=${idLimpio}`;
+    return { exito: true, urlGenerada: urlCorrecta, telefonoEmisor };
   } catch (error) {
     console.error("❌ Error en VariUs Online (Catálogo VIP):", error);
     return { exito: false, error };
@@ -3789,7 +3872,7 @@ async function cargarCacheProductosDesdeFirestore() {
           .toUpperCase();
         if (estadoProducto !== "ACTIVE") return;
 
-        let imagenSeleccionada = new URL("../img/placeholder.png", import.meta.url).href;
+        let imagenSeleccionada = "../assets/img/placeholder.png";
         if (
           data.imageUrls &&
           Array.isArray(data.imageUrls) &&
@@ -3966,7 +4049,7 @@ window.procesarGuardadoCatalogoVIP = async function (event) {
               <i class="fa-solid fa-copy"></i>
               <span>Copiar Enlace</span>
           </button>
-          <a href="${new URL(`../../catalogo.html?id=${encodeURIComponent(idLimpioUrl)}`, import.meta.url).href}" target="_blank"
+          <a href="${window.location.protocol}//${window.location.host}/catalogo.html?id=${idLimpioUrl}" target="_blank"
               class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[9px] uppercase tracking-widest py-2.5 px-4 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm no-underline text-center">
               <i class="fa-solid fa-eye"></i>
               <span>Ver Catálogo VIP</span>
@@ -4026,6 +4109,10 @@ function escucharHistorialBoletines() {
   );
   if (!tablaHistorial) return;
 
+  if (!(window._mapaHistorialBoletines instanceof Map)) {
+    window._mapaHistorialBoletines = new Map();
+  }
+
   if (!tablaHistorial.dataset.auditoriaDelegada) {
     tablaHistorial.dataset.auditoriaDelegada = "true";
     tablaHistorial.addEventListener("click", (e) => {
@@ -4053,14 +4140,15 @@ function escucharHistorialBoletines() {
 
     if (snapshot.empty) {
       tablaHistorial.innerHTML = `
-                <tr class="text-center text-slate-600 font-bold text-xs">
-                    <td colspan="6" class="p-6">No se registran campañas masivas despachadas en el historial.</td>
-                </tr>
-            `;
+          <tr class="text-center text-slate-600 font-bold text-xs">
+            <td colspan="6" class="p-6">No se registran campañas masivas despachadas en el historial.</td>
+          </tr>
+        `;
       return;
     }
+
     snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
+      const data = docSnap.data() || {};
       const idDoc = docSnap.id;
       const asunto = data.asunto || "Sin Asunto";
       const canal = data.canalUtilizado || "WHATSAPP";
@@ -4075,7 +4163,19 @@ function escucharHistorialBoletines() {
         ? data.destinatarios
         : [];
 
+      _waTrace("4. Snapshot newsletter_history", {
+        docId: idDoc,
+        asunto,
+        totalEnviadosCampo: data.totalEnviados,
+        destinatariosLen: destinatarios.length,
+        truesWhatsapp: destinatarios.filter((x) => x?.envioWhatsapp === true)
+          .length,
+        truesWhtsappTypo: destinatarios.filter((x) => x?.envioWhtsapp === true)
+          .length,
+      });
+
       window._mapaHistorialBoletines.set(idDoc, {
+        asunto,
         destinatarios,
         cuerpo,
         urlAdjunta,
@@ -4085,7 +4185,7 @@ function escucharHistorialBoletines() {
       const cuerpoSafeAttr = encodeURIComponent(String(cuerpo || ""));
 
       const totalEntregadosWA = destinatarios.filter(
-        (suscriptor) => suscriptor.envioWhatsapp === true,
+        (suscriptor) => suscriptor?.envioWhatsapp === true,
       ).length;
 
       const estiloCanalBadge = esCorreo
@@ -4122,42 +4222,44 @@ function escucharHistorialBoletines() {
           }) +
           ` — ${String(dateObj.getHours()).padStart(2, "0")}:${String(dateObj.getMinutes()).padStart(2, "0")}`;
       }
+
       const tr = document.createElement("tr");
+      tr.setAttribute("data-id-boletin", idDoc);
       tr.className =
         "border-b border-pink-100/70 hover:bg-gradient-to-r hover:from-pink-50/40 hover:via-rose-50/25 hover:to-emerald-50/40 transition-colors";
       tr.innerHTML = `
-                <td
-                    class="p-4 font-bold text-slate-900 max-w-sm cursor-pointer"
-                    onmouseenter="window.mostrarTooltipBoletin(this, '${asuntoSafeAttr}', '${cuerpoSafeAttr}')"
-                    onmouseleave="window.ocultarTooltipBoletin()"
-                >
-                    <span class="block text-xs font-black text-slate-950 truncate">${asunto}</span>
-                    <span class="text-[11px] text-slate-600 font-medium tracking-normal leading-snug block mt-1 truncate">${cuerpo}</span>
-                </td>
-                <td class="p-4 whitespace-nowrap">
-                    <span class="inline-flex items-center border ${estiloCanalBadge} text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-2xs">
-                        ${iconoCanal}${canal}
-                    </span>
-                </td>
-                <td class="p-4 whitespace-nowrap">
-                    <span class="inline-flex items-center border ${estiloTotalLeadsBadge} text-[11px] font-black px-2.5 py-1 rounded-full shadow-2xs">
-                        ${totalEnviados} leads
-                    </span>
-                </td>
-                <td class="p-4 whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${estiloBadgeEnvios} font-mono text-[11px] font-black shadow-2xs">
-                        ${iconoEnvios}
-                        <span>${totalEntregadosWA} / ${destinatarios.length}</span>
-                    </div>
-                </td>
-                <td class="p-4 text-slate-700 font-semibold text-xs whitespace-nowrap">${fechaTexto}</td>
-                <td class="p-4 text-right whitespace-nowrap">
-                    <button type="button" data-id-boletin="${idDoc}"
-                        class="inline-flex items-center h-7 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-[10px] font-black uppercase tracking-wider rounded-xl shadow-sm shadow-emerald-500/20 cursor-pointer transition-all active:scale-95">
-                        <i class="fa-solid fa-users-viewfinder mr-1.5 text-[11px]"></i> Auditar Cliente
-                    </button>
-                </td>
-            `;
+          <td
+            class="p-4 font-bold text-slate-900 max-w-sm cursor-pointer"
+            onmouseenter="window.mostrarTooltipBoletin(this, '${asuntoSafeAttr}', '${cuerpoSafeAttr}')"
+            onmouseleave="window.ocultarTooltipBoletin()"
+          >
+            <span class="block text-xs font-black text-slate-950 truncate">${asunto}</span>
+            <span class="text-[11px] text-slate-600 font-medium tracking-normal leading-snug block mt-1 truncate">${cuerpo}</span>
+          </td>
+          <td class="p-4 whitespace-nowrap">
+            <span class="inline-flex items-center border ${estiloCanalBadge} text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-2xs">
+              ${iconoCanal}${canal}
+            </span>
+          </td>
+          <td class="p-4 whitespace-nowrap">
+            <span class="inline-flex items-center border ${estiloTotalLeadsBadge} text-[11px] font-black px-2.5 py-1 rounded-full shadow-2xs">
+              ${totalEnviados} leads
+            </span>
+          </td>
+          <td class="p-4 whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${estiloBadgeEnvios} font-mono text-[11px] font-black shadow-2xs">
+              ${iconoEnvios}
+              <span class="contador-envios-wa">${totalEntregadosWA} / ${destinatarios.length}</span>
+            </div>
+          </td>
+          <td class="p-4 text-slate-700 font-semibold text-xs whitespace-nowrap">${fechaTexto}</td>
+          <td class="p-4 text-right whitespace-nowrap">
+            <button type="button" data-id-boletin="${idDoc}"
+              class="inline-flex items-center h-7 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-[10px] font-black uppercase tracking-wider rounded-xl shadow-sm shadow-emerald-500/20 cursor-pointer transition-all active:scale-95">
+              <i class="fa-solid fa-users-viewfinder mr-1.5 text-[11px]"></i> Auditar Cliente
+            </button>
+          </td>
+        `;
       tablaHistorial.appendChild(tr);
     });
   });
@@ -4423,111 +4525,6 @@ window.abrirModalEstadisticasLeads = function () {
   window.renderizarListaEstadisticasLeads("ALFABETICO");
 };
 
-window.abrirAuditoriaCampana = function (
-  idDoc,
-  destinatarios,
-  cuerpoCodificado,
-  urlAdjunta,
-) {
-  const modal = document.getElementById("modal-auditoria-boletin");
-  const titulo = document.getElementById("auditoria-campana-titulo");
-  const lista = document.getElementById("lista-destinatarios-auditoria");
-  if (!modal || !lista) {
-    console.error("❌ Componentes del modal no encontrados en el DOM");
-    return;
-  }
-  const badgeTotal = document.getElementById("auditoria-campana-total");
-  titulo.innerText = "Destinatarios del Boletín";
-  if (badgeTotal) {
-    badgeTotal.innerText = String(destinatarios.length);
-  }
-  lista.innerHTML = "";
-  let cuerpoMensajeOriginal = "";
-  try {
-    cuerpoMensajeOriginal = decodeURIComponent(cuerpoCodificado);
-  } catch (e) {
-    cuerpoMensajeOriginal = cuerpoCodificado;
-  }
-
-  const enlaceLimpio = String(urlAdjunta || "").trim();
-
-  destinatarios.forEach((suscriptor, index) => {
-    const nombre = suscriptor.nombre || "SUSCRIPTOR VIP";
-    const email = suscriptor.email || "Sin correo";
-    let telefonoRaw = suscriptor.telefono || "";
-    const yaEnviado = suscriptor.envioWhatsapp === true;
-    let telefonoLimpio = telefonoRaw.replace(/\D/g, "");
-    if (telefonoLimpio.startsWith("0")) {
-      telefonoLimpio = "58" + telefonoLimpio.substring(1);
-    } else if (
-      telefonoLimpio.length === 10 &&
-      (telefonoLimpio.startsWith("412") ||
-        telefonoLimpio.startsWith("414") ||
-        telefonoLimpio.startsWith("424") ||
-        telefonoLimpio.startsWith("416"))
-    ) {
-      telefonoLimpio = "58" + telefonoLimpio;
-    }
-
-    let textoWhatsApp = `¡Hola, ${nombre}! 👋\n\n${cuerpoMensajeOriginal}`;
-    if (enlaceLimpio && !textoWhatsApp.includes(enlaceLimpio)) {
-      textoWhatsApp += `\n\n🎯 Puedes ver nuestro Catálogo Exclusivo aquí: ${enlaceLimpio}`;
-    }
-
-    const urlWhatsAppFinal = `https://api.whatsapp.com/send?phone=${telefonoLimpio}&text=${encodeURIComponent(textoWhatsApp)}`;
-    const item = document.createElement("div");
-    item.id = `fila-suscriptor-${index}`;
-    item.className = yaEnviado
-      ? "bg-gradient-to-r from-emerald-50/80 to-teal-50/60 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-4 transition-all"
-      : "bg-gradient-to-r from-white via-pink-50/30 to-rose-50/30 border border-pink-200/70 rounded-2xl p-3.5 flex items-center justify-between gap-4 hover:border-pink-300 transition-all shadow-2xs";
-    item.innerHTML = `
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-black text-slate-950 uppercase truncate">${nombre}</span>
-                    <span class="text-[10px] bg-gradient-to-r from-pink-100 to-rose-100 text-rose-700 border border-pink-200 px-2 py-0.5 rounded-full font-black tracking-wider">VIP</span>
-                </div>
-                <span class="text-[11px] text-slate-600 font-medium font-mono block truncate mt-0.5">${email}</span>
-            </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-                ${
-                  telefonoRaw
-                    ? yaEnviado
-                      ? `
-                    <span class="text-[11px] font-mono text-slate-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-emerald-200/80 shadow-2xs">${telefonoRaw}</span>
-                    <a style="pointer-events: none;" class="h-7 px-3 bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-[10px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 no-underline cursor-default">
-                        <i class="fa-solid fa-check text-[11px] text-emerald-700"></i>
-                        <span>Enviado</span>
-                    </a>
-                `
-                      : `
-                    <span class="text-[11px] font-mono text-slate-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-pink-200/80 shadow-2xs">${telefonoRaw}</span>
-                    <a href="${urlWhatsAppFinal}" target="_blank" data-index="${index}"
-                        class="btn-enviar-wa h-7 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-[10px] uppercase tracking-wider rounded-xl shadow-sm shadow-emerald-500/20 transition-all flex items-center justify-center gap-1 cursor-pointer no-underline active:scale-95">
-                        <i class="fa-brands fa-whatsapp text-xs"></i>
-                        <span>Enviar</span>
-                    </a>
-                `
-                    : `
-                    <span class="text-[10px] font-black text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 uppercase tracking-tight">Sin Teléfono</span>
-                `
-                }
-            </div>
-        `;
-    const botonEnviar = item.querySelector(".btn-enviar-wa");
-    if (botonEnviar) {
-      botonEnviar.addEventListener("click", function () {
-        suscriptor.envioWhatsapp = true;
-        marcarComoEnviadoVisual(index);
-        actualizarEstadoEnFirestore(idDoc, destinatarios);
-      });
-    }
-    lista.appendChild(item);
-  });
-
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-};
-
 let timerOcultarTooltipBoletin = null;
 
 window.cancelarCierreTooltipBoletin = function () {
@@ -4623,56 +4620,6 @@ window.ocultarTooltipBoletin = function (inmediato = false) {
   }, 180);
 };
 
-function marcarComoEnviadoVisual(index) {
-  const fila = document.getElementById(`fila-suscriptor-${index}`);
-  if (!fila) return;
-  fila.classList.remove("bg-slate-50", "hover:border-slate-200");
-  fila.classList.add("bg-emerald-50/50", "border-emerald-200", "opacity-75");
-  const boton = fila.querySelector(".btn-enviar-wa");
-  if (boton) {
-    boton.style.pointerEvents = "none";
-    boton.className =
-      "h-7 px-3 bg-slate-300 text-slate-600 font-black text-[9px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 no-underline cursor-default";
-    boton.innerHTML = `
-            <i class="fa-solid fa-check text-xs text-slate-500"></i>
-            <span>Enviado</span>
-        `;
-  }
-}
-async function actualizarEstadoEnFirestore(
-  idDoc,
-  arrayDestinatariosActualizado,
-) {
-  try {
-    const docRef = doc(db, "newsletter_history", idDoc);
-    await updateDoc(docRef, {
-      destinatarios: arrayDestinatariosActualizado,
-    });
-    console.log(
-      `📡 Telemetría [Firestore]: Destinatario marcado con envioWhatsapp = true en el documento ${idDoc}`,
-    );
-  } catch (error) {
-    console.error(
-      "❌ Error de comunicación en los servidores de Firestore:",
-      error,
-    );
-  }
-}
-window.marcarComoEnviado = function (index) {
-  const fila = document.getElementById(`fila-suscriptor-${index}`);
-  if (!fila) return;
-  fila.classList.remove("bg-slate-50", "hover:border-slate-200");
-  fila.classList.add("bg-emerald-50/50", "border-emerald-200", "opacity-75");
-  const boton = fila.querySelector(".btn-enviar-wa");
-  if (boton) {
-    boton.style.pointerEvents = "none";
-    boton.className =
-      "h-7 px-3 bg-slate-300 text-slate-600 font-black text-[9px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 n";
-    boton.innerHTML = `
-            <i class="fa-solid fa-check text-xs text-slate-500"></i>
-            <span>Enviado</span>`;
-  }
-};
 window.cerrarModalAuditoria = function () {
   const modal = document.getElementById("modal-auditoria-boletin");
   if (modal) {
@@ -5029,144 +4976,351 @@ window.ejecutarDisparoMasivoBoletin = async function () {
   await window.procederConDespachoMasivoReal();
 };
 
-window.procederConDespachoMasivoReal = async function () {
-  console.log(
-    "🚀 [VariUs Online]: Iniciando ráfaga cuántica y persistencia en Firestore...",
-  );
+// ==========================================
+// 📲 FLUJO DEFINITIVO DE BOLETINES POR WHATSAPP (ESQUEMA REAL FIRESTORE)
+// ==========================================
 
-  const modalInstance = document.getElementById("varius-modal-comunicaciones");
-  const overlayConfirm =
-    document.getElementById("varius-confirm-despacho") ||
-    document.getElementById("varius-confirm-overlay");
+function extraerDigitosWhatsAppVarius(telefonoRaw = "") {
+  let limpio = String(telefonoRaw || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/\D/g, "");
 
-  if (overlayConfirm) {
-    overlayConfirm.classList.add("hidden");
-    overlayConfirm.classList.remove("flex");
+  if (!limpio) return "";
+  if (limpio.length === 10 && limpio.startsWith("4")) return "58" + limpio;
+  if (limpio.length === 11 && limpio.startsWith("0"))
+    return "58" + limpio.substring(1);
+  return limpio;
+}
+
+function formatearTelefonoVisibleVarius(telefonoRaw = "") {
+  const texto = String(telefonoRaw || "").trim();
+  if (texto) return texto;
+  return "N/A";
+}
+
+function reemplazarMarcadorNombreVarius(texto = "", nombre = "Cliente VIP") {
+  const nombreLimpio = String(nombre || "Cliente VIP").trim() || "Cliente VIP";
+  return String(texto || "")
+    .replace(/\[\(NOMBRE\)\]/gi, nombreLimpio)
+    .replace(/\{\{nombre\}\}/gi, nombreLimpio)
+    .replace(/\{nombre\}/gi, nombreLimpio);
+}
+
+function construirMensajeWhatsAppBoletin({
+  nombre = "Cliente VIP",
+  asuntoBase = "",
+  cuerpoBase = "",
+  urlAdjunta = "",
+  incluirSaludoAuditoria = false,
+}) {
+  const nombreLimpio = String(nombre || "Cliente VIP").trim() || "Cliente VIP";
+  const asuntoLimpiado = reemplazarMarcadorNombreVarius(
+    asuntoBase,
+    nombreLimpio,
+  ).trim();
+  let mensaje = reemplazarMarcadorNombreVarius(cuerpoBase, nombreLimpio).trim();
+
+  if (asuntoLimpiado && !mensaje.includes(asuntoLimpiado)) {
+    mensaje = `${asuntoLimpiado}\n\n${mensaje}`.trim();
+  }
+  if (incluirSaludoAuditoria && !/^¡?hola\b/i.test(mensaje)) {
+    mensaje = `¡Hola, ${nombreLimpio}! 👋\n\n${mensaje}`;
   }
 
-  const asuntoInput = document.getElementById("nuevo-campana-asunto");
-  const enlaceInput = document.getElementById("nuevo-campana-catalogo");
-  const cuerpoTextarea = document.getElementById("nuevo-campana-cuerpo");
+  const enlaceLimpio = String(urlAdjunta || "").trim();
+  if (enlaceLimpio && !mensaje.includes(enlaceLimpio)) {
+    mensaje = `${mensaje}\n\n🎯 Catálogo VIP: ${enlaceLimpio}`;
+  }
+  if (!/\*?varius\*?/i.test(mensaje)) {
+    mensaje = `${mensaje}\n\n✨ *Varius* ✨`;
+  }
+  if (!/www\.variusonline\.com/i.test(mensaje)) {
+    mensaje = `${mensaje}\n🌐 www.variusonline.com`;
+  }
 
-  const asunto = asuntoInput ? asuntoInput.value.trim() : "";
-  const cuerpo = cuerpoTextarea ? cuerpoTextarea.value.trim() : "";
-  const urlAdjunta = enlaceInput ? enlaceInput.value.trim() : "";
-  const suscriptoresActivos = window.loteSuscriptoresSeleccionados || [];
-  const totalDestinatarios = suscriptoresActivos.length;
-  const canalActual = window.canalInyeccionSeleccionado || "WHATSAPP";
+  return mensaje.trim();
+}
 
-  // Anexar el enlace del catálogo VIP al cuerpo solo si existe y no figura ya en el texto
-  const cuerpoFinal =
-    urlAdjunta && !cuerpo.includes(urlAdjunta)
-      ? `${cuerpo}\n\n🔗 Catálogo VIP: ${urlAdjunta}`
-      : cuerpo;
+function sincronizarContadoresAuditoriaYHistorial(idDoc, destinatarios = []) {
+  const lista = Array.isArray(destinatarios) ? destinatarios : [];
+  const total = lista.length;
+  const enviados = lista.filter((d) => d && d.envioWhatsapp === true).length;
+  const pendientes = lista.filter(
+    (d) =>
+      d &&
+      d.envioWhatsapp !== true &&
+      Boolean(extraerDigitosWhatsAppVarius(d.telefono || "")),
+  ).length;
 
-  const btnDespachar = modalInstance?.querySelector(
-    'button[onclick*="ejecutarDisparoMasivoBoletin"]',
-  );
-  const textoOriginalBtn = btnDespachar ? btnDespachar.innerHTML : "";
+  const badgeTotal = document.getElementById("auditoria-campana-total");
+  if (badgeTotal) {
+    badgeTotal.textContent = `${enviados} / ${total}`;
+  }
 
-  try {
-    if (btnDespachar) {
-      btnDespachar.disabled = true;
-      btnDespachar.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-xs"></i> <span>Procesando Boletin...</span>`;
+  const btnSiguiente = document.getElementById("btn-siguiente-pendiente-wa");
+  if (btnSiguiente) {
+    btnSiguiente.disabled = pendientes === 0;
+    btnSiguiente.innerHTML =
+      pendientes > 0
+        ? `<i class="fa-brands fa-whatsapp text-xs"></i> <span>Siguiente Pendiente (${pendientes})</span>`
+        : `<i class="fa-solid fa-check-double text-xs"></i> <span>Todos Enviados (${enviados}/${total})</span>`;
+  }
+
+  if (idDoc) {
+    const filaHistorial = document.querySelector(
+      `[data-id-boletin="${idDoc}"], [data-campana-id="${idDoc}"]`,
+    );
+    if (filaHistorial) {
+      const contadorEl = filaHistorial.querySelector(
+        "[data-contador-envios-wa], .contador-envios-wa",
+      );
+      if (contadorEl) {
+        contadorEl.textContent = `${enviados} / ${total}`;
+      }
+    }
+  }
+}
+
+// async function marcarDestinatarioEnviadoYGuardar(
+//   idDoc,
+//   destinatarios,
+//   index,
+//   urlWhatsApp,
+// ) {
+//   if (!Array.isArray(destinatarios) || !destinatarios[index]) return;
+
+//   if (urlWhatsApp) {
+//     window.open(urlWhatsApp, "_blank", "noopener,noreferrer");
+//   }
+
+//   destinatarios[index].envioWhatsapp = true;
+//   marcarComoEnviadoVisual(index);
+
+//   if (window._mapaHistorialBoletines instanceof Map && idDoc) {
+//     const actual = window._mapaHistorialBoletines.get(idDoc) || {};
+//     window._mapaHistorialBoletines.set(idDoc, {
+//       ...actual,
+//       destinatarios,
+//     });
+//   }
+
+//   sincronizarContadoresAuditoriaYHistorial(idDoc, destinatarios);
+
+//   if (idDoc) {
+//     await actualizarEstadoEnFirestore(idDoc, destinatarios);
+//   }
+// }
+
+function actualizarPanelColaWhatsAppBoletin() {
+  const cola = Array.isArray(window._colaEnvioWhatsAppBoletin)
+    ? window._colaEnvioWhatsAppBoletin
+    : [];
+  const indice = Number.isInteger(window._indiceColaWhatsAppBoletin)
+    ? window._indiceColaWhatsAppBoletin
+    : 0;
+  const restantes = cola.slice(indice);
+
+  let panel = document.getElementById("varius-cola-wa-boletin");
+
+  if (restantes.length === 0) {
+    if (panel) panel.remove();
+    return;
+  }
+
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "varius-cola-wa-boletin";
+    panel.className =
+      "fixed bottom-6 right-6 z-[10002] w-[calc(100%-3rem)] max-w-sm bg-slate-950 text-white border border-emerald-500/40 rounded-2xl p-4 shadow-2xl space-y-3";
+    document.body.appendChild(panel);
+  }
+
+  const siguiente = restantes[0];
+
+  panel.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span class="text-[9px] font-black uppercase tracking-widest text-emerald-400 block">
+          Cola de WhatsApp (${indice} / ${cola.length} abiertos)
+        </span>
+        <p class="text-xs font-black text-white uppercase truncate mt-0.5">
+          Siguiente: ${siguiente.nombre}
+        </p>
+        <p class="text-[11px] font-mono text-slate-300">
+          ${siguiente.telefonoVisible} • ${restantes.length} pendiente(s)
+        </p>
+      </div>
+      <button
+        type="button"
+        onclick="document.getElementById('varius-cola-wa-boletin')?.remove()"
+        class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-rose-500 text-slate-400 hover:text-white flex items-center justify-center text-xs cursor-pointer transition-colors"
+        title="Ocultar barra de cola"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        onclick="window.abrirSiguienteWhatsAppBoletin()"
+        class="flex-1 h-9 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+      >
+        <i class="fa-brands fa-whatsapp text-xs"></i>
+        <span>Abrir Siguiente (${restantes.length})</span>
+      </button>
+      <button
+        type="button"
+        onclick="const reg = window._mapaHistorialBoletines?.get('${siguiente.idDoc}'); if (reg) window.abrirAuditoriaCampana('${siguiente.idDoc}', reg.destinatarios || [], encodeURIComponent(reg.cuerpo || ''), reg.urlAdjunta || '');"
+        class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors"
+        title="Abrir auditoría de esta campaña"
+      >
+        Auditoría
+      </button>
+    </div>
+  `;
+}
+
+async function registrarEnvioWhatsAppDestinatario(idDoc, indexDestinatario) {
+  const _waLog = (etapa, datos) => {
+    console.log(`[WA-DEBUG] ${etapa}:`, datos);
+  };
+
+  _waLog("inicio registrarEnvioWhatsAppDestinatario", {
+    idDoc,
+    indexDestinatario,
+  });
+
+  if (
+    !idDoc ||
+    typeof indexDestinatario !== "number" ||
+    !Number.isInteger(indexDestinatario) ||
+    indexDestinatario < 0
+  ) {
+    _waLog("abortado por parametros invalidos", { idDoc, indexDestinatario });
+    return;
+  }
+
+  const registroMapa =
+    window._mapaHistorialBoletines instanceof Map
+      ? window._mapaHistorialBoletines.get(idDoc)
+      : null;
+
+  if (
+    registroMapa &&
+    Array.isArray(registroMapa.destinatarios) &&
+    registroMapa.destinatarios[indexDestinatario]
+  ) {
+    if (typeof marcarComoEnviadoVisual === "function") {
+      marcarComoEnviadoVisual(indexDestinatario);
     }
 
-    const listaDestinatarios = suscriptoresActivos.map((sub) => ({
-      nombre: sub.nombre || "SUSCRIPTOR VIP",
-      email: sub.email || "Sin correo",
-      telefono: sub.telefono || "N/A",
-      envioWhatsapp: canalActual === "WHATSAPP",
-    }));
-
-    const historialRef = collection(db, "newsletter_history");
-    const nuevoBoletinDoc = await addDoc(historialRef, {
-      asunto: asunto.toUpperCase(),
-      cuerpo: cuerpoFinal,
-      canalUtilizado: canalActual,
-      totalEnviados: totalDestinatarios,
-      urlAdjunta: urlAdjunta,
-      fechaDespacho: serverTimestamp(),
-      destinatarios: listaDestinatarios,
-    });
-
-    console.log(
-      `🚀 [Firestore]: Registro creado con éxito. ID: ${nuevoBoletinDoc.id}`,
+    const actualizadosMapa = registroMapa.destinatarios.map((item, i) =>
+      i === indexDestinatario ? { ...item, envioWhatsapp: true } : item,
     );
 
-    suscriptoresActivos.forEach((suscriptor, index) => {
-      if (typeof window.marcarComoEnviado === "function") {
-        window.marcarComoEnviado(suscriptor.id || index);
-      }
+    window._mapaHistorialBoletines.set(idDoc, {
+      ...registroMapa,
+      destinatarios: actualizadosMapa,
     });
 
-    if (typeof window.cerrarModalRedactorNews === "function") {
-      window.cerrarModalRedactorNews();
-    } else {
-      if (asuntoInput) asuntoInput.value = "";
-      if (cuerpoTextarea) cuerpoTextarea.value = "";
-      if (enlaceInput) enlaceInput.value = "";
-      if (modalInstance) modalInstance.classList.add("hidden");
+    _waLog("actualizando desde _mapaHistorialBoletines", {
+      idDoc,
+      indexDestinatario,
+      estados: actualizadosMapa.map((d, i) => ({
+        i,
+        nombre: d?.nombre,
+        envioWhatsapp: d?.envioWhatsapp,
+      })),
+    });
+
+    await actualizarEstadoEnFirestore(idDoc, actualizadosMapa);
+    if (typeof window._waRefrescarContadores === "function") {
+      window._waRefrescarContadores(idDoc, actualizadosMapa);
+    }
+    return;
+  }
+
+  try {
+    const docRef = doc(db, "newsletter_history", idDoc);
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) {
+      _waLog("documento no existe en newsletter_history", { idDoc });
+      return;
     }
 
-    document
-      .querySelectorAll(
-        ".dynamic-subscriber-checkbox:checked, .checkbox-suscriptor-vip:checked, .checkbox-cliente-lead:checked",
-      )
-      .forEach((cb) => {
-        cb.checked = false;
-        const tarjeta = cb.closest(
-          ".w-full, .tarjeta-suscriptor, div[class*='rounded-[2rem]']",
-        );
-        if (tarjeta) {
-          tarjeta.classList.remove(
-            "ring-2",
-            "ring-purple-500",
-            "scale-[1.02]",
-            "shadow-lg",
-          );
-        }
-      });
+    const data = snap.data() || {};
+    const destArray = Array.isArray(data.destinatarios)
+      ? [...data.destinatarios]
+      : [];
 
-    if (typeof window.lanzarNotificacionVarius === "function") {
-      window.lanzarNotificacionVarius();
-    } else {
-      const toast = document.createElement("div");
-      toast.className =
-        "fixed top-6 right-6 z-[10001] flex items-center gap-3 bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3.5 rounded-2xl shadow-2xl shadow-emerald-950/20 transition-all duration-300";
-      toast.innerHTML = `
-        <div class="w-6 h-6 bg-emerald-500/10 text-emerald-400 rounded-lg flex items-center justify-center border border-emerald-500/20 flex-shrink-0">
-          <i class="fa-solid fa-circle-check text-xs"></i>
-        </div>
-        <div class="flex flex-col pr-2">
-          <span class="text-[9px] font-black uppercase tracking-widest text-emerald-400">Despacho Exitoso</span>
-          <span class="text-[11px] font-bold text-slate-200 mt-0.5 tracking-tight">Boletin Enviado con éxito.</span>
-        </div>`;
-      document.body.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.add("opacity-0");
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
+    if (!destArray[indexDestinatario]) {
+      _waLog("indice inexistente en destinatarios de Firestore", {
+        idDoc,
+        indexDestinatario,
+        total: destArray.length,
+      });
+      return;
+    }
+
+    if (typeof marcarComoEnviadoVisual === "function") {
+      marcarComoEnviadoVisual(indexDestinatario);
+    }
+
+    const actualizadosDoc = destArray.map((item, i) =>
+      i === indexDestinatario ? { ...item, envioWhatsapp: true } : item,
+    );
+
+    if (window._mapaHistorialBoletines instanceof Map) {
+      window._mapaHistorialBoletines.set(idDoc, {
+        ...(registroMapa || {}),
+        destinatarios: actualizadosDoc,
+      });
+    }
+
+    _waLog("actualizando desde getDoc de Firestore", {
+      idDoc,
+      indexDestinatario,
+      estados: actualizadosDoc.map((d, i) => ({
+        i,
+        nombre: d?.nombre,
+        envioWhatsapp: d?.envioWhatsapp,
+      })),
+    });
+
+    await actualizarEstadoEnFirestore(idDoc, actualizadosDoc);
+    if (typeof window._waRefrescarContadores === "function") {
+      window._waRefrescarContadores(idDoc, actualizadosDoc);
     }
   } catch (err) {
-    console.error("❌ Fallo estructural en el Inyector Masivo:", err);
-    if (typeof window._notificarVariusBoletin === "function") {
-      window._notificarVariusBoletin(
-        "Error de conexión al intentar procesar el boletín en Firestore.",
-        "error",
-        "ERROR DE DESPACHO",
-      );
-    } else {
-      alert("⚠️ Error de conexión al intentar procesar el Boletin.");
-    }
-  } finally {
-    if (btnDespachar) {
-      btnDespachar.disabled = false;
-      btnDespachar.innerHTML =
-        textoOriginalBtn ||
-        `<i class="fa-solid fa-paper-plane text-xs"></i> Despachar Boletin`;
-    }
+    console.warn(
+      "⚠️ [VariUs WhatsApp]: No se pudo actualizar destinatario en cola:",
+      err,
+    );
   }
+}
+
+window.abrirSiguienteWhatsAppBoletin = function () {
+  const cola = Array.isArray(window._colaEnvioWhatsAppBoletin)
+    ? window._colaEnvioWhatsAppBoletin
+    : [];
+  const indice = Number.isInteger(window._indiceColaWhatsAppBoletin)
+    ? window._indiceColaWhatsAppBoletin
+    : 0;
+
+  if (indice >= cola.length) {
+    actualizarPanelColaWhatsAppBoletin();
+    return null;
+  }
+
+  const item = cola[indice];
+  window._indiceColaWhatsAppBoletin = indice + 1;
+
+  window.open(item.url, "_blank", "noopener,noreferrer");
+  registrarEnvioWhatsAppDestinatario(item.idDoc, item.index);
+  actualizarPanelColaWhatsAppBoletin();
+
+  return item;
 };
 
 if (document.readyState === "loading") {
@@ -5243,14 +5397,26 @@ window._notificarVariusBoletin = function (
   tipo = "warning",
   titulo = "VariUs Online • Aviso",
 ) {
+  const textoMsg = String(mensaje ?? "");
+  const textoTipo = String(tipo ?? "warning");
+  const textoTitulo = String(titulo ?? "VariUs Online • Aviso");
+
   if (typeof window.mostrarAlertaVarius === "function") {
     try {
-      window.mostrarAlertaVarius(mensaje, tipo, titulo);
+      window.mostrarAlertaVarius(textoTitulo, textoMsg, textoTipo);
       return;
     } catch (_) {
-      // Si la firma de mostrarAlertaVarius difiere, pasamos al aviso visual de respaldo
+      // Si mostrarAlertaVarius falla o difiere, usamos el toast visual de respaldo
     }
   }
+
+  const escaparHTML = (str) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
   let toast = document.getElementById("varius-toast-boletin-aviso");
   if (!toast) {
@@ -5262,7 +5428,7 @@ window._notificarVariusBoletin = function (
     document.body.appendChild(toast);
   }
 
-  const esError = tipo === "error" || tipo === "danger";
+  const esError = textoTipo === "error" || textoTipo === "danger";
   const badgeBg = esError
     ? "bg-rose-100 text-rose-700 border-rose-200"
     : "bg-pink-100 text-pink-700 border-pink-200";
@@ -5273,18 +5439,26 @@ window._notificarVariusBoletin = function (
       <i class="fa-solid ${icono} text-sm"></i>
     </div>
     <div class="min-w-0 flex-1">
-      <p class="text-[10px] font-black uppercase tracking-widest text-pink-600">${titulo}</p>
-      <p class="text-xs font-bold text-slate-800 mt-0.5 leading-snug">${mensaje}</p>
+      <p class="text-[10px] font-black uppercase tracking-widest text-pink-600">${escaparHTML(textoTitulo)}</p>
+      <p class="text-xs font-bold text-slate-800 mt-0.5 leading-snug">${escaparHTML(textoMsg)}</p>
     </div>
     <button
       type="button"
-      onclick="this.parentElement.classList.add('hidden')"
+      data-cerrar-toast-varius="1"
       class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer px-1"
       aria-label="Cerrar notificación"
     >
       <i class="fa-solid fa-xmark text-xs"></i>
     </button>
   `;
+
+  const btnCerrar = toast.querySelector('[data-cerrar-toast-varius="1"]');
+  if (btnCerrar) {
+    btnCerrar.addEventListener("click", () => {
+      clearTimeout(window._timerToastBoletinAviso);
+      toast.classList.add("hidden");
+    });
+  }
 
   toast.classList.remove("hidden");
   clearTimeout(window._timerToastBoletinAviso);
@@ -6358,7 +6532,7 @@ window.agregarFilaProductoVIP = function (productoSeleccionado = {}) {
 
   divFila.innerHTML = `
         <div class="thumb-preview-box w-9 h-9 rounded-xl bg-white border border-pink-200 overflow-hidden flex items-center justify-center flex-shrink-0 shadow-inner">
-            <img src="${productoSeleccionado.imagen || new URL("../img/placeholder.png", import.meta.url).href}" class="w-full h-full object-cover preview-miniatura" alt="Item">
+            <img src="${productoSeleccionado.imagen || "../assets/img/placeholder.png"}" class="w-full h-full object-cover preview-miniatura" alt="Item">
         </div>
         <select class="select-producto-vip cat-prod-id flex-1 h-9 bg-white border border-pink-200 rounded-xl px-2.5 text-xs font-bold text-slate-800 outline-none focus:border-pink-500 shadow-sm">
             ${optionsHtml}
@@ -6378,7 +6552,7 @@ window.agregarFilaProductoVIP = function (productoSeleccionado = {}) {
     if (imgUrl) {
       imgEl.src = imgUrl;
     } else {
-      imgEl.src = new URL("../img/placeholder.png", import.meta.url).href;
+      imgEl.src = "../assets/img/placeholder.png";
     }
   });
 
@@ -6391,7 +6565,8 @@ window.agregarFilaProductoVIP = function (productoSeleccionado = {}) {
 
 // Configuración Global Centralizada de IA
 window.VARIUS_IA_CONFIG = {
-  API_KEY: "AQ.Ab8RN6Lsj4gGu4_ONSGRyEROj27Q3MyeWw-7oRJTbXeHDTJdkQ",
+  API_KEY: "", // No se usa en frontend
+  ENDPOINT_URL: "/api/gemini-comunicaciones", // Tu ruta backend / Function
   MODELO: "gemini-2.5-flash",
   TIMEOUT_MS: 15000,
 };
@@ -6443,6 +6618,24 @@ window.ejecutarPromptGenerativoIA = async function () {
     }, 300);
   };
 
+  const _resolverEnlaceSeguro = () => {
+    const inputEnlace = document.getElementById("nuevo-campana-catalogo");
+    const actual = String(inputEnlace?.value || "")
+      .trim()
+      .replace(/variusonline\.shop/gi, "variusonline.com");
+    return /catalogo\.html\?id=/i.test(actual) ? actual : "";
+  };
+
+  const _sanearCuerpoIA = (texto = "") => {
+    return String(texto || "")
+      .replace(/\\n/g, "\n")
+      .replace(/\uFFFD/g, "")
+      .replace(/https?:\/\/\S+/gi, "")
+      .replace(/^¡?hola[,!\s]+[^\n]+\n+/i, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  };
+
   const categoriasSeleccionadas = window.categoriasLoteActual || [];
   let contextoCategorias =
     "El enfoque debe ser versátil, atractivo y adaptado a clientes corporativos y VIP de tecnología y suministros.";
@@ -6452,14 +6645,14 @@ window.ejecutarPromptGenerativoIA = async function () {
   }
 
   const instruccionPersonalizacion = esIndividual
-    ? `El mensaje va dirigido exclusivamente a "${nombreClienteUnico}". Salúdalo por su nombre de pila de forma natural.`
-    : `El mensaje es para un Cliente VIP. Puedes usar la etiqueta literal "{{nombre}}" donde quieras que se inserte el nombre de cada cliente al enviar, o dirigirte a ellos como "Colega VIP".`;
+    ? `El mensaje va dirigido exclusivamente a "${nombreClienteUnico}". Mantén un tono cercano y directo sin repetir saludos iniciales.`
+    : `El mensaje es para un Cliente VIP. Si necesitas mencionar al destinatario dentro del cuerpo, usa como máximo una vez la etiqueta "{{nombre}}" o "colega VIP", sin saludo inicial duplicado.`;
 
   async function realizarPeticionConReintento(
     intentosRestantes = 2,
     retraso = 1500,
   ) {
-    const promptSistema = `Eres el Director Comercial y Copywriter Senior de "VariUs" (variusonline.shop).
+    const promptSistema = `Eres el Director Comercial y Copywriter Senior de "VariUs" (variusonline.com).
 Tu objetivo es redactar una campaña comercial de altísima conversión basada en esta directriz: "${ordenFinal}".
 
 CONTEXTO DE AUDIENCIA:
@@ -6468,18 +6661,17 @@ CONTEXTO DE AUDIENCIA:
 
 REGLAS DE COPYWRITING DE ÉLITE:
 1. ASUNTO: Máximo 60 caracteres. Usa emojis estratégicos, sentido de exclusividad VIP, curiosidad o urgencia comercial. Que sea imposible de ignorar.
-2. ENLACE: Genera una ruta URL limpia y lógica alineada al nicho principal (ejemplo: https://variusonline.shop/catalogo-vip o https://variusonline.shop/ofertas/telefonia).
-3. CUERPO: Aplica estrictamente la fórmula AIDA:
-   - ATENCIÓN: Primera línea impactante que enganche de inmediato.
-   - INTERÉS: Conecta con sus necesidades o categorias detectadas.
-   - DESEO: Destaca disponibilidad inmediata, respaldo técnico y condiciones preferenciales.
-   - ACCIÓN (CTA): Cierre directo invitando a revisar el catálogo o responder por WhatsApp/Correo.
+2. CUERPO: Aplica estrictamente la fórmula AIDA:
+  - ATENCIÓN: Primera línea impactante que enganche de inmediato (NO empieces con "¡Hola!" ni repitas saludos).
+  - INTERÉS: Conecta con sus necesidades o categorias detectadas.
+  - DESEO: Destaca disponibilidad inmediata, respaldo técnico y condiciones preferenciales.
+  - ACCIÓN (CTA): Cierre directo invitando a revisar el catálogo o responder por WhatsApp/Correo.
+   *NO incluyas URLs ni enlaces dentro del cuerpo (el enlace oficial se adjunta aparte).*
    *Usa obligatoriamente la palabra "colega" en el texto para mantener la cercanía de marca. Usa saltos de línea claros (\\n\\n) para que sea fácil de leer en pantallas móviles.*
 
-Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
+Responde ÚNICAMENTE con un objeto JSON válido con estas 2 llaves exactas:
 {
   "asunto": "...",
-  "enlace": "...",
   "cuerpo": "..."
 }`;
 
@@ -6570,11 +6762,10 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
       resultado = JSON.parse(jsonSanitizado);
     }
 
-    window.inyectarCamposModal(
-      resultado.asunto,
-      resultado.enlace,
-      resultado.cuerpo,
-    );
+    const enlaceSeguro = _resolverEnlaceSeguro();
+    const cuerpoLimpio = _sanearCuerpoIA(resultado.cuerpo);
+
+    window.inyectarCamposModal(resultado.asunto, enlaceSeguro, cuerpoLimpio);
 
     if (statusTxt) {
       statusTxt.innerText = "🟢 Copy AIDA listo para impactar (Gemini 2.5).";
@@ -6596,17 +6787,11 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
     }
 
     setTimeout(() => {
-      const saludo = esIndividual
-        ? `¡Hola ${nombreClienteUnico}, CLIENTE!`
-        : `¡Hola {{nombre}}, CLIENTE VIP!`;
-      const nichoTag =
-        categoriasSeleccionadas.length > 0
-          ? categoriasSeleccionadas[0].toLowerCase().replace(/\s+/g, "-")
-          : "destacados";
+      const referencia = esIndividual ? nombreClienteUnico : "colega VIP";
       const asunto = `🔥 [VIP] Disponibilidad inmediata en ${categoriasSeleccionadas[0] || "Catálogo VariUs"}`;
-      const enlace = `https://variusonline.shop/catalogo/${nichoTag}`;
-      const cuerpo = `${saludo}\n\nHemos reservado acceso prioritario para ti sobre: "${ordenFinal}".\n\nSabemos lo importante que es contar con equipos y suministros listos para operar sin demoras. Por eso, activamos condiciones preferenciales para nuestro CLIENTE VIP.\n\n👉 Revisa los detalles aquí y confírmanos tu requerimiento hoy mismo.\n\nUn abrazo,\nEquipo VariUs Online ⚡`;
-      window.inyectarCamposModal(asunto, enlace, cuerpo);
+      const enlaceSeguro = _resolverEnlaceSeguro();
+      const cuerpo = `Hemos reservado acceso prioritario para ti, ${referencia}, sobre: "${ordenFinal}".\n\nSabemos lo importante que es contar con equipos y suministros listos para operar sin demoras. Por eso, activamos condiciones preferenciales para nuestro círculo VIP.\n\nRevisa los detalles en el enlace de abajo y confírmanos tu requerimiento hoy mismo.\n\nUn abrazo,\nEquipo VariUs Online`;
+      window.inyectarCamposModal(asunto, enlaceSeguro, cuerpo);
     }, 200);
   } finally {
     if (btnGenerar) {
@@ -6621,18 +6806,43 @@ window.inyectarCamposModal = function (asunto, enlace, cuerpo) {
   const campoEnlace = document.getElementById("nuevo-campana-catalogo");
   const campoCuerpo = document.getElementById("nuevo-campana-cuerpo");
 
+  const normUrl = (u = "") =>
+    String(u || "")
+      .trim()
+      .replace(/variusonline\.shop/gi, "variusonline.com");
+
   if (campoAsunto) {
-    campoAsunto.value = asunto || "";
+    campoAsunto.value = String(asunto || "")
+      .replace(/\uFFFD/g, "")
+      .trim();
     campoAsunto.dispatchEvent(new Event("input", { bubbles: true }));
   }
+
   if (campoEnlace) {
-    campoEnlace.value = enlace || "";
+    const actual = normUrl(campoEnlace.value);
+    const entrante = normUrl(enlace);
+    const actualEsCatalogoReal = /catalogo\.html\?id=/i.test(actual);
+    const entranteEsCatalogoReal = /catalogo\.html\?id=/i.test(entrante);
+
+    if (entranteEsCatalogoReal) {
+      campoEnlace.value = entrante;
+    } else if (!actualEsCatalogoReal) {
+      // Si no hay catálogo real seleccionado, no forzar enlaces inventados por la IA
+      campoEnlace.value = "";
+    }
     campoEnlace.dispatchEvent(new Event("input", { bubbles: true }));
   }
+
   if (campoCuerpo) {
-    campoCuerpo.value = cuerpo ? cuerpo.replace(/\\n/g, "\n") : "";
+    const textoLimpio = String(cuerpo || "")
+      .replace(/\\n/g, "\n")
+      .replace(/\uFFFD/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    campoCuerpo.value = textoLimpio;
     campoCuerpo.dispatchEvent(new Event("input", { bubbles: true }));
   }
+
   console.log(
     "🔌 [VariUs IA]: Handshake e inyección purgada con éxito en el DOM.",
   );
@@ -6890,7 +7100,64 @@ window.ejecutarFiltroAutomaticoIA = async function () {
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
+  };
+
+  const sinonimosInteres = {
+    skincare: ["skincare", "piel", "facial", "hidratacion", "serum"],
+    piel: ["piel", "skincare", "facial", "hidratacion"],
+    capilar: ["capilar", "cabello", "anticaida", "shampoo", "keratina"],
+    cabello: ["cabello", "capilar", "anticaida", "shampoo"],
+    maquillaje: ["maquillaje", "cosmetico", "cosmetica", "labial", "rubor"],
+    cosmetico: ["cosmetico", "cosmetica", "maquillaje"],
+    "higiene bucal": ["higiene bucal", "bucal", "dental", "dientes"],
+    bucal: ["bucal", "higiene bucal", "dental", "dientes"],
+    tecnologia: ["tecnologia", "electron", "celular", "gadget"],
+  };
+
+  const sinonimosRegion = {
+    carabobo: [
+      "carabobo",
+      "valencia",
+      "naguanagua",
+      "san diego",
+      "guacara",
+      "puerto cabello",
+    ],
+    zulia: ["zulia", "maracaibo", "san francisco", "cabimas"],
+    "distrito capital": ["distrito capital", "caracas", "ccs"],
+    caracas: ["caracas", "distrito capital", "ccs"],
+    miranda: [
+      "miranda",
+      "los teques",
+      "guarenas",
+      "guatire",
+      "baruta",
+      "chacao",
+      "petare",
+    ],
+    aragua: ["aragua", "maracay", "turmero", "la victoria"],
+    lara: ["lara", "barquisimeto", "cabudare"],
+    bolivar: ["bolivar", "puerto ordaz", "ciudad guayana", "san felix"],
+    falcon: ["falcon", "coro", "punto fijo"],
+    anzoategui: [
+      "anzoategui",
+      "barcelona",
+      "puerto la cruz",
+      "lecheria",
+      "el tigre",
+    ],
+    tachira: ["tachira", "san cristobal"],
+    merida: ["merida"],
+    monagas: ["monagas", "maturin"],
+    "nueva esparta": ["nueva esparta", "margarita", "porlamar"],
+    portuguesa: ["portuguesa", "acarigua"],
+    trujillo: ["trujillo", "valera"],
+    yaracuy: ["yaracuy", "san felipe"],
+    vargas: ["vargas", "la guaira", "macuto"],
+    "la guaira": ["la guaira", "vargas"],
   };
 
   try {
@@ -6903,11 +7170,14 @@ window.ejecutarFiltroAutomaticoIA = async function () {
         Mapea la orden libre del usuario: "${ordenTexto}".
         Devuelve un único objeto JSON plano y válido con esta estructura exacta (sin markdown, sin prosa):
         {
-        "interes": "Palabra clave en minúsculas si se menciona, sino \\"\\"",
-        "regiones": ["Lista de estados/ciudades en minúsculas si menciona uno o más. Ej: ['carabobo', 'zulia']. Si no menciona, dejar array vacío []"],
+        "interes": "Primer interés o categoría principal en minúsculas si se menciona, sino \\"\\"",
+        "intereses": ["Lista de TODOS los intereses o categorías mencionados en minúsculas, ej: ['capilar', 'skincare']. Si no hay, dejar array vacío []"],
+        "regiones": ["Lista de TODOS los estados o ciudades mencionados en minúsculas, ej: ['carabobo', 'zulia']. Si no menciona, dejar array vacío []"],
         "sexo": "Coloca 'femenino' si pide mujeres/femenino, 'masculino' si pide hombres/masculino, sino \\"\\"",
-        "edad_operador": "Elige estrictamente: 'IGUAL', 'MAYOR', 'MENOR', 'TODOS'",
+        "edad_operador": "Elige estrictamente: 'IGUAL', 'MAYOR', 'MENOR', 'ENTRE', 'TODOS'",
         "edad_valor": 0,
+        "edad_min": 0,
+        "edad_max": 0,
         "sin_telefono": true o false (Coloca true SOLO si el usuario pide explícitamente los que NO tienen teléfono o celular, sino false)
         }`;
 
@@ -6934,17 +7204,53 @@ window.ejecutarFiltroAutomaticoIA = async function () {
         .trim();
       const parsed = JSON.parse(txtJson);
 
+      const opSanitizado = [
+        "IGUAL",
+        "MAYOR",
+        "MENOR",
+        "ENTRE",
+        "TODOS",
+      ].includes(parsed.edad_operador)
+        ? parsed.edad_operador
+        : "TODOS";
+
+      let minSanitizado = parseInt(parsed.edad_min, 10) || 0;
+      let maxSanitizado = parseInt(parsed.edad_max, 10) || 0;
+      const valSanitizado = parseInt(parsed.edad_valor, 10) || 0;
+
+      if (opSanitizado === "ENTRE") {
+        if (!minSanitizado && valSanitizado) minSanitizado = valSanitizado;
+        if (
+          minSanitizado > 0 &&
+          maxSanitizado > 0 &&
+          minSanitizado > maxSanitizado
+        ) {
+          const tmp = minSanitizado;
+          minSanitizado = maxSanitizado;
+          maxSanitizado = tmp;
+        }
+      }
+
+      const interesesParsed = Array.isArray(parsed.intereses)
+        ? parsed.intereses.map((i) => String(i || "").trim()).filter(Boolean)
+        : [];
+      const interesSimple =
+        typeof parsed.interes === "string" ? parsed.interes.trim() : "";
+
+      if (interesSimple && !interesesParsed.includes(interesSimple)) {
+        interesesParsed.unshift(interesSimple);
+      }
+
       // 🛡️ VALOR AGREGADO 1: Sanitización estricta post-parseo para evitar fallos por nulos
       criterios = {
-        interes: typeof parsed.interes === "string" ? parsed.interes : "",
+        interes: interesSimple || interesesParsed[0] || "",
+        intereses: interesesParsed,
         regiones: Array.isArray(parsed.regiones) ? parsed.regiones : [],
         sexo: typeof parsed.sexo === "string" ? parsed.sexo : "",
-        edad_operador: ["IGUAL", "MAYOR", "MENOR", "TODOS"].includes(
-          parsed.edad_operador,
-        )
-          ? parsed.edad_operador
-          : "TODOS",
-        edad_valor: parseInt(parsed.edad_valor) || 0,
+        edad_operador: opSanitizado,
+        edad_valor: valSanitizado,
+        edad_min: minSanitizado,
+        edad_max: maxSanitizado,
         sin_telefono: Boolean(parsed.sin_telefono),
       };
     }
@@ -6960,10 +7266,54 @@ window.ejecutarFiltroAutomaticoIA = async function () {
     return;
   }
 
-  console.log(
-    "🎯 [VariUs IA - Telemetría Avanzada]: Criterios sanitizados listos:",
-    criterios,
-  );
+  // Respaldo de emergencia si Gemini dejó algún campo vacío o incompleto
+  const respaldoLocal =
+    typeof ejecutarParacaidasLectorLocal === "function"
+      ? ejecutarParacaidasLectorLocal(ordenTexto)
+      : null;
+
+  if (respaldoLocal) {
+    if (
+      Array.isArray(respaldoLocal.intereses) &&
+      respaldoLocal.intereses.length > 0
+    ) {
+      criterios.intereses = Array.isArray(criterios.intereses)
+        ? criterios.intereses
+        : [];
+      respaldoLocal.intereses.forEach((item) => {
+        if (!criterios.intereses.includes(item)) {
+          criterios.intereses.push(item);
+        }
+      });
+    }
+    if (
+      !criterios.interes &&
+      (respaldoLocal.interes || criterios.intereses?.[0])
+    ) {
+      criterios.interes = respaldoLocal.interes || criterios.intereses[0] || "";
+    }
+    if (
+      (!criterios.regiones || criterios.regiones.length === 0) &&
+      respaldoLocal.regiones?.length > 0
+    ) {
+      criterios.regiones = respaldoLocal.regiones;
+    }
+    if (!criterios.sexo && respaldoLocal.sexo) {
+      criterios.sexo = respaldoLocal.sexo;
+    }
+    if (
+      (!criterios.edad_operador || criterios.edad_operador === "TODOS") &&
+      respaldoLocal.edad_operador !== "TODOS"
+    ) {
+      criterios.edad_operador = respaldoLocal.edad_operador;
+      criterios.edad_valor = respaldoLocal.edad_valor;
+      criterios.edad_min = respaldoLocal.edad_min || 0;
+      criterios.edad_max = respaldoLocal.edad_max || 0;
+    }
+    if (!criterios.sin_telefono && respaldoLocal.sin_telefono) {
+      criterios.sin_telefono = true;
+    }
+  }
 
   const todosLosCheckboxes = document.querySelectorAll(
     ".checkbox-suscriptor-vip, .checkbox-cliente-lead, .dynamic-subscriber-checkbox",
@@ -6976,7 +7326,7 @@ window.ejecutarFiltroAutomaticoIA = async function () {
   todosLosCheckboxes.forEach((cb) => {
     cb.checked = false;
     const tarjeta = cb.closest(
-      ".w-full, .tarjeta-suscriptor, div[class*='rounded-[2rem]']",
+      ".w-full, .tarjeta-suscriptor, div[class*='rounded-']",
     );
     if (tarjeta) {
       tarjeta.classList.remove(
@@ -6988,123 +7338,424 @@ window.ejecutarFiltroAutomaticoIA = async function () {
     }
   });
 
+  const ordenLimpia = limpiarTextoAbsoluto(ordenTexto);
+  const detectarIntencionCompras = (textoLimpioPrompt, parsedObj) => {
+    const pideMasCompras =
+      Boolean(parsedObj?.ordenar_por_compras) ||
+      /\b(mas compras|mayor compra|mayores compras|compraron mas|hayan comprado mas|mas productos|comprado mas productos|mas pedidos|mas ordenes|top compras|clientes con mas)\b/.test(
+        textoLimpioPrompt,
+      );
+
+    const sinInteres =
+      Boolean(parsedObj?.ignorar_interes_en_compras) ||
+      /\b(sin importar la categoria|sin importar el interes|sin importar categorias|sin importar intereses|cualquier categoria|cualquier interes|todas las categorias|todos los intereses)\b/.test(
+        textoLimpioPrompt,
+      );
+
+    let topN = parseInt(parsedObj?.top_compras, 10) || 0;
+    if (!topN && pideMasCompras) {
+      const mTop = textoLimpioPrompt.match(
+        /\b(?:top|primeros?|los)\s+(\d{1,2})\s+(?:clientes?|compradores?|suscriptores?|leads?)?\s*(?:con\s+mas)?/,
+      );
+      if (mTop && mTop[1]) {
+        topN = parseInt(mTop[1], 10) || 0;
+      }
+    }
+
+    return {
+      pideMasCompras,
+      sinInteres,
+      topN,
+    };
+  };
+
+  const intencionCompras = detectarIntencionCompras(ordenLimpia, criterios);
+
+  if (intencionCompras.sinInteres) {
+    criterios.interes = "";
+    criterios.intereses = [];
+  }
+
+  const extraerCantidadProductosTarjeta = (tarjetaEl, textoLimpio) => {
+    // 1) Badge específico con title="Total productos comprados" -> ej. "4 🛒"
+    const badgeTotalProd = tarjetaEl.querySelector?.(
+      '[title*="Total productos comprados"]',
+    );
+    if (badgeTotalProd) {
+      const matchBadge = limpiarTextoAbsoluto(
+        badgeTotalProd.textContent || "",
+      ).match(/\b(\d{1,4})\b/);
+      if (matchBadge && matchBadge[1]) {
+        return parseInt(matchBadge[1], 10) || 0;
+      }
+    }
+
+    // 2) Patrón directo en texto tipo "4 🛒" o "4 productos"
+    const mEmoji = textoLimpio.match(
+      /\b(\d{1,4})\s*(?:🛒|productos?|items?)\b/,
+    );
+    if (mEmoji && mEmoji[1]) {
+      return parseInt(mEmoji[1], 10) || 0;
+    }
+
+    // 3) Si es tarjeta de compra pero no se leyó número, devolver 0 (o 1 si menciona compra genérica)
+    if (/\b(ultima compra|ver pedido|compras)\b/.test(textoLimpio)) {
+      return 1;
+    }
+
+    return 0;
+  };
+
+  const calcularScoreComprasTarjeta = (
+    tarjetaEl,
+    textoLimpio,
+    listaInteresesActivos,
+  ) => {
+    const cantidadProductos = extraerCantidadProductosTarjeta(
+      tarjetaEl,
+      textoLimpio,
+    );
+
+    if (
+      Array.isArray(listaInteresesActivos) &&
+      listaInteresesActivos.length > 0
+    ) {
+      const palabrasRelleno = new Set([
+        "para",
+        "con",
+        "los",
+        "las",
+        "del",
+        "por",
+        "y",
+        "o",
+        "en",
+        "de",
+        "interes",
+        "categoria",
+        "productos",
+        "producto",
+        "piel",
+      ]);
+
+      let coincideCategoria = false;
+      listaInteresesActivos.forEach((itemInteres) => {
+        const base = limpiarTextoAbsoluto(itemInteres);
+        if (!base) return;
+        const terminos = [
+          base,
+          ...(sinonimosInteres[base] || []),
+          ...base
+            .split(/\s+/)
+            .filter((p) => p.length >= 3 && !palabrasRelleno.has(p)),
+        ]
+          .map(limpiarTextoAbsoluto)
+          .filter(Boolean);
+
+        if (terminos.some((term) => textoLimpio.includes(term))) {
+          coincideCategoria = true;
+        }
+      });
+
+      if (!coincideCategoria) return 0;
+      // Prioriza la cantidad real de productos comprados en esa categoría
+      return cantidadProductos > 0 ? cantidadProductos : 1;
+    }
+
+    return cantidadProductos;
+  };
+
+  const extraerTextoCompletoTarjeta = (el) => {
+    const parts = [
+      el.innerText || "",
+      el.textContent || "",
+      el.getAttribute?.("data-region") || "",
+      el.getAttribute?.("data-interes") || "",
+      el.getAttribute?.("data-categoria") || "",
+      el.getAttribute?.("data-edad") || "",
+      el.getAttribute?.("data-sexo") || "",
+    ];
+    el.querySelectorAll?.(
+      "[title], [data-region], [data-interes], [data-categoria]",
+    ).forEach((node) => {
+      if (node.title) parts.push(node.title);
+      if (node.dataset?.region) parts.push(node.dataset.region);
+      if (node.dataset?.interes) parts.push(node.dataset.interes);
+      if (node.dataset?.categoria) parts.push(node.dataset.categoria);
+    });
+    return limpiarTextoAbsoluto(parts.join(" "));
+  };
+
+  const extraerEdadTarjeta = (textoLimpio) => {
+    // 1) "edad: 34" o "edad 34"
+    let m = textoLimpio.match(/\bedad\s*:?\s*(\d{1,2})\b/);
+    if (m && m[1]) return parseInt(m[1], 10);
+
+    // 2) "34 anos" o "34 ano"
+    m = textoLimpio.match(/\b(\d{1,2})\s*(?:anos|ano)\b/);
+    if (m && m[1]) return parseInt(m[1], 10);
+
+    // 3) Número aislado de 2 dígitos plausible para edad (15..99) evitando teléfonos/fechas/IDs
+    const candidatos = [...textoLimpio.matchAll(/\b([1-9]\d)\b/g)]
+      .map((x) => parseInt(x[1], 10))
+      .filter((n) => n >= 15 && n <= 99);
+
+    return candidatos.length > 0 ? candidatos[0] : 0;
+  };
+
+  let descartadasPorFiltro = {
+    baja: 0,
+    region: 0,
+    telefono: 0,
+    sexo: 0,
+    edad: 0,
+    interes: 0,
+  };
+
   todosLosCheckboxes.forEach((cb) => {
     try {
       const tarjetaRaiz = cb.closest(
-        ".w-full, .tarjeta-suscriptor, div[class*='rounded-[2rem]']",
+        ".w-full, .tarjeta-suscriptor, div[class*='rounded-']",
       );
       if (!tarjetaRaiz) return;
 
-      const textoTarjetaCompleto = tarjetaRaiz.innerText.toLowerCase();
-      const textoTarjetaLimpio = limpiarTextoAbsoluto(tarjetaRaiz.innerText);
+      const textoTarjetaLimpio = extraerTextoCompletoTarjeta(tarjetaRaiz);
+      if (!textoTarjetaLimpio) return;
 
+      // Solo descartar si explícitamente dice "estado: baja" o "baja" sin ser lead/compra ni activo
       const esLeadOCompra =
-        tarjetaRaiz.innerHTML.includes("Origen") ||
-        tarjetaRaiz.innerHTML.includes("LEAD") ||
-        tarjetaRaiz.innerHTML.includes("COMPRAS");
-      const tieneBadgeActivo =
-        textoTarjetaCompleto.includes("activo") || esLeadOCompra;
+        /\b(origen|lead|leads|compra|compras|pedido|pedidos)\b/.test(
+          textoTarjetaLimpio,
+        );
+      const esBajaExplicita =
+        /\b(estado\s*:?\s*baja|dado de baja|baja)\b/.test(textoTarjetaLimpio) &&
+        !/\bactivo\b/.test(textoTarjetaLimpio) &&
+        !esLeadOCompra;
 
-      if (!tieneBadgeActivo && textoTarjetaCompleto.includes("baja")) return;
+      if (esBajaExplicita) {
+        descartadasPorFiltro.baja++;
+        return;
+      }
 
+      // 1. Región (soporta múltiples regiones/ciudades con lógica OR)
       let matchRegion = true;
       if (criterios.regiones && criterios.regiones.length > 0) {
         matchRegion = criterios.regiones.some((reg) => {
           const regLimpia = limpiarTextoAbsoluto(reg);
-          return textoTarjetaLimpio.includes(regLimpia);
+          if (!regLimpia) return false;
+          const candidatosRegion = sinonimosRegion[regLimpia] || [regLimpia];
+          return candidatosRegion.some((cand) =>
+            textoTarjetaLimpio.includes(limpiarTextoAbsoluto(cand)),
+          );
         });
       }
+      if (!matchRegion) {
+        descartadasPorFiltro.region++;
+        return;
+      }
 
+      // 2. Teléfono
       let matchTelefono = true;
       if (criterios.sin_telefono === true) {
-        matchTelefono = textoTarjetaCompleto.includes("sin telefono");
+        matchTelefono = /\b(sin telefono|no tiene telefono|sin celular)\b/.test(
+          textoTarjetaLimpio,
+        );
       } else if (
-        ordenTexto.toLowerCase().includes("con telefono") ||
-        ordenTexto.toLowerCase().includes("tiene telefono")
+        /\b(con telefono|tiene telefono|con celular)\b/.test(ordenLimpia)
       ) {
-        matchTelefono = !textoTarjetaCompleto.includes("sin telefono");
+        matchTelefono =
+          !/\b(sin telefono|no tiene telefono|sin celular)\b/.test(
+            textoTarjetaLimpio,
+          );
+      }
+      if (!matchTelefono) {
+        descartadasPorFiltro.telefono++;
+        return;
       }
 
+      // 3. Sexo
       let matchSexo = true;
       if (criterios.sexo && criterios.sexo !== "") {
-        const cSexo = criterios.sexo.toLowerCase();
-        if (cSexo === "femenino" || cSexo === "mujer" || cSexo === "f") {
+        const cSexo = limpiarTextoAbsoluto(criterios.sexo);
+        if (["femenino", "mujer", "mujeres", "f"].includes(cSexo)) {
           matchSexo =
-            textoTarjetaCompleto.includes("m/f: f") ||
-            textoTarjetaCompleto.includes("femenino") ||
-            textoTarjetaCompleto.includes("m: f");
-        } else if (
-          cSexo === "masculino" ||
-          cSexo === "hombre" ||
-          cSexo === "m"
-        ) {
+            /\bm\s*f\s*:?\s*f\b/.test(textoTarjetaLimpio) ||
+            /\bsexo\s*:?\s*f(emenino)?\b/.test(textoTarjetaLimpio) ||
+            /\b(femenino|mujer|mujeres)\b/.test(textoTarjetaLimpio);
+        } else if (["masculino", "hombre", "hombres", "m"].includes(cSexo)) {
           matchSexo =
-            textoTarjetaCompleto.includes("m/f: m") ||
-            textoTarjetaCompleto.includes("masculino") ||
-            textoTarjetaCompleto.includes("m: m");
+            /\bm\s*f\s*:?\s*m\b/.test(textoTarjetaLimpio) ||
+            /\bsexo\s*:?\s*m(asculino)?\b/.test(textoTarjetaLimpio) ||
+            /\b(masculino|hombre|hombres)\b/.test(textoTarjetaLimpio);
         }
       }
+      if (!matchSexo) {
+        descartadasPorFiltro.sexo++;
+        return;
+      }
 
+      // 4. Edad (soporta IGUAL, MAYOR, MENOR y ENTRE inclusive)
       let matchEdad = true;
       if (criterios.edad_operador && criterios.edad_operador !== "TODOS") {
-        const regexEdad = /edad:\s*(\d+)/i;
-        const matchRegex = textoTarjetaLimpio.match(regexEdad);
+        const edadCard = extraerEdadTarjeta(textoTarjetaLimpio);
+        const val = parseInt(criterios.edad_valor, 10) || 0;
+        const minEd = parseInt(criterios.edad_min, 10) || 0;
+        const maxEd = parseInt(criterios.edad_max, 10) || 0;
+        const op = criterios.edad_operador;
 
-        if (matchRegex && matchRegex[1]) {
-          const edadCard = parseInt(matchRegex[1]) || 0;
-          const val = parseInt(criterios.edad_valor) || 0;
-          const op = criterios.edad_operador;
-
-          if (edadCard <= 0) {
-            matchEdad = false;
-          } else if (op === "MAYOR") {
-            matchEdad = edadCard > val;
-          } else if (op === "MENOR") {
-            matchEdad = edadCard < val;
-          } else if (op === "IGUAL") {
-            matchEdad = edadCard === val;
-          }
-        } else {
+        if (edadCard <= 0) {
           matchEdad = false;
+        } else if (op === "ENTRE") {
+          const limiteInferior = minEd > 0 ? minEd : val;
+          const limiteSuperior = maxEd > 0 ? maxEd : limiteInferior;
+          matchEdad =
+            limiteInferior > 0 &&
+            edadCard >= limiteInferior &&
+            edadCard <= limiteSuperior;
+        } else if (op === "MAYOR") {
+          matchEdad = edadCard > val;
+        } else if (op === "MENOR") {
+          matchEdad = edadCard < val;
+        } else if (op === "IGUAL") {
+          matchEdad = edadCard === val;
         }
       }
-
-      let matchInteres = true;
-      if (criterios.interes && criterios.interes !== "") {
-        const interesBuscado = limpiarTextoAbsoluto(criterios.interes);
-        matchInteres = textoTarjetaLimpio.includes(interesBuscado);
+      if (!matchEdad) {
+        descartadasPorFiltro.edad++;
+        return;
       }
 
-      if (
-        matchInteres &&
-        matchRegion &&
-        matchSexo &&
-        matchEdad &&
-        matchTelefono
-      ) {
-        cb.checked = true;
+      // 5. Intereses / Categorías (soporta múltiples con lógica OR)
+      let matchInteres = true;
+      const listaIntereses =
+        Array.isArray(criterios.intereses) && criterios.intereses.length > 0
+          ? criterios.intereses
+          : criterios.interes
+            ? [criterios.interes]
+            : [];
 
-        // 🌟 VALOR AGREGADO 3: Feedback visual interactivo en la tarjeta seleccionada
-        tarjetaRaiz.classList.add(
-          "ring-2",
-          "ring-purple-500",
-          "scale-[1.02]",
-          "shadow-lg",
-          "transition-all",
-          "duration-300",
+      if (listaIntereses.length > 0) {
+        const palabrasRelleno = new Set([
+          "para",
+          "con",
+          "los",
+          "las",
+          "del",
+          "por",
+          "y",
+          "o",
+          "en",
+          "de",
+          "interes",
+          "categoria",
+        ]);
+
+        matchInteres = listaIntereses.some((itemInteres) => {
+          const base = limpiarTextoAbsoluto(itemInteres);
+          if (!base) return false;
+
+          const terminos = [
+            base,
+            ...(sinonimosInteres[base] || []),
+            ...base
+              .split(/\s+/)
+              .filter((p) => p.length >= 4 && !palabrasRelleno.has(p)),
+          ]
+            .map(limpiarTextoAbsoluto)
+            .filter(Boolean);
+
+          return terminos.some((termino) =>
+            textoTarjetaLimpio.includes(termino),
+          );
+        });
+      }
+      if (!matchInteres) {
+        descartadasPorFiltro.interes++;
+        return;
+      }
+
+      // Match completo
+      cb.checked = true;
+      tarjetaRaiz.classList.add(
+        "ring-2",
+        "ring-purple-500",
+        "scale-[1.02]",
+        "shadow-lg",
+        "transition-all",
+        "duration-300",
+      );
+
+      if (cb.classList.contains("checkbox-suscriptor-vip")) {
+        contadorMarcadosVIP++;
+      } else {
+        contadorMarcadosLeads++;
+      }
+    } catch (e) {
+      console.warn("Aviso de control al escanear tarjeta:", e);
+    }
+  });
+
+  if (intencionCompras.pideMasCompras || intencionCompras.topN > 0) {
+    const listaInteresesActivos =
+      Array.isArray(criterios.intereses) && criterios.intereses.length > 0
+        ? criterios.intereses
+        : criterios.interes
+          ? [criterios.interes]
+          : [];
+
+    const marcadasConScore = Array.from(todosLosCheckboxes)
+      .filter((cb) => cb.checked)
+      .map((cb) => {
+        const tarjetaRaiz = cb.closest(
+          ".w-full, .tarjeta-suscriptor, div[class*='rounded-']",
         );
+        const textoLimpio = tarjetaRaiz
+          ? extraerTextoCompletoTarjeta(tarjetaRaiz)
+          : "";
+        const score = tarjetaRaiz
+          ? calcularScoreComprasTarjeta(
+              tarjetaRaiz,
+              textoLimpio,
+              listaInteresesActivos,
+            )
+          : 0;
+        return { cb, tarjetaRaiz, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score);
 
-        // 📊 VALOR AGREGADO 2: Conteo telemetría desglosado por tipo de acordeón
+    const seleccionadasFinales =
+      intencionCompras.topN > 0
+        ? marcadasConScore.slice(0, intencionCompras.topN)
+        : marcadasConScore;
+
+    const setFinal = new Set(seleccionadasFinales.map((x) => x.cb));
+    contadorMarcadosVIP = 0;
+    contadorMarcadosLeads = 0;
+
+    todosLosCheckboxes.forEach((cb) => {
+      const debeQuedar = setFinal.has(cb);
+      cb.checked = debeQuedar;
+      const tarjetaRaiz = cb.closest(
+        ".w-full, .tarjeta-suscriptor, div[class*='rounded-']",
+      );
+      if (tarjetaRaiz) {
+        tarjetaRaiz.classList.toggle("ring-2", debeQuedar);
+        tarjetaRaiz.classList.toggle("ring-purple-500", debeQuedar);
+        tarjetaRaiz.classList.toggle("scale-[1.02]", debeQuedar);
+        tarjetaRaiz.classList.toggle("shadow-lg", debeQuedar);
+      }
+      if (debeQuedar) {
         if (cb.classList.contains("checkbox-suscriptor-vip")) {
           contadorMarcadosVIP++;
         } else {
           contadorMarcadosLeads++;
         }
       }
-    } catch (e) {
-      console.warn("Aviso de control al escanear tarjeta:", e);
-    }
-  });
+    });
+  }
+
+  console.log("🧪 [VariUs IA - Descarte por criterio]:", descartadasPorFiltro);
 
   const totalMarcadosGeneral = contadorMarcadosVIP + contadorMarcadosLeads;
   console.log(
@@ -7125,7 +7776,6 @@ window.ejecutarFiltroAutomaticoIA = async function () {
         "bg-slate-900 text-slate-500 border border-slate-800 font-extrabold text-[8px] tracking-wide px-1.5 py-0.5 rounded-md uppercase min-w-[18px] text-center shadow-sm opacity-60 transition-all duration-200";
     }
   }
-
   if (inputPrompt) inputPrompt.value = "";
   if (btnFiltro) {
     btnFiltro.disabled = false;
@@ -7140,33 +7790,49 @@ function ejecutarParacaidasLectorLocal(promptTexto) {
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
       .trim();
   };
 
   const txtLimpio = normalizar(promptTexto);
+  const txtSinPuntuacion = txtLimpio
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const txtConBordes = ` ${txtSinPuntuacion} `;
 
-  let obj = {
+  const obj = {
     interes: "",
+    intereses: [],
     regiones: [],
     sexo: "",
     edad_operador: "TODOS",
     edad_valor: 0,
+    edad_min: 0,
+    edad_max: 0,
     sin_telefono: false,
   };
 
+  // 1. Sexo (palabras completas y marcadores M/F o sexo)
   if (
-    txtLimpio.includes("hombre") ||
-    txtLimpio.includes("masculino") ||
-    txtLimpio.includes(" m ")
+    /\b(hombre|hombres|masculino|varon|varones)\b/.test(txtConBordes) ||
+    /\b(m\/f:\s*m|sexo:\s*m|m)\b/.test(txtConBordes)
   ) {
     obj.sexo = "masculino";
   } else if (
-    txtLimpio.includes("mujer") ||
-    txtLimpio.includes("femenino") ||
-    txtLimpio.includes("f ")
+    /\b(mujer|mujeres|femenino|femenina)\b/.test(txtConBordes) ||
+    /\b(m\/f:\s*f|sexo:\s*f|f)\b/.test(txtConBordes)
   ) {
     obj.sexo = "femenino";
   }
+
+  // 2. Regiones (desde #v-edit-region o respaldo estático + ciudades clave)
+  const agregarRegionUnica = (regionNombre) => {
+    const limp = normalizar(regionNombre);
+    if (limp && !obj.regiones.includes(limp)) {
+      obj.regiones.push(limp);
+    }
+  };
 
   try {
     const selectRegionElement = document.getElementById("v-edit-region");
@@ -7198,8 +7864,11 @@ function ejecutarParacaidasLectorLocal(promptTexto) {
 
     listaEstados.forEach((estado) => {
       const estadoNormalizado = normalizar(estado);
-      if (estadoNormalizado !== "" && txtLimpio.includes(estadoNormalizado)) {
-        obj.regiones.push(estado.toLowerCase().trim());
+      if (
+        estadoNormalizado &&
+        txtConBordes.includes(` ${estadoNormalizado} `)
+      ) {
+        agregarRegionUnica(estado);
       }
     });
   } catch (errDOM) {
@@ -7208,31 +7877,149 @@ function ejecutarParacaidasLectorLocal(promptTexto) {
     );
   }
 
+  // Ciudades/zonas frecuentes que apuntan a su región
+  const mapaCiudadesARegion = {
+    valencia: "carabobo",
+    naguanagua: "carabobo",
+    "san diego": "carabobo",
+    guacara: "carabobo",
+    "puerto cabello": "carabobo",
+    maracaibo: "zulia",
+    "san francisco": "zulia",
+    cabimas: "zulia",
+    caracas: "distrito capital",
+    ccs: "distrito capital",
+    "los teques": "miranda",
+    guarenas: "miranda",
+    guatire: "miranda",
+    baruta: "miranda",
+    chacao: "miranda",
+    petare: "miranda",
+    maracay: "aragua",
+    turmero: "aragua",
+    "la victoria": "aragua",
+    barquisimeto: "lara",
+    cabudare: "lara",
+    "puerto ordaz": "bolivar",
+    "ciudad guayana": "bolivar",
+    "san felix": "bolivar",
+    coro: "falcon",
+    "punto fijo": "falcon",
+    barcelona: "anzoategui",
+    "puerto la cruz": "anzoategui",
+    lecheria: "anzoategui",
+    "el tigre": "anzoategui",
+    "san cristobal": "tachira",
+    porlamar: "nueva esparta",
+    margarita: "nueva esparta",
+    acarigua: "portuguesa",
+    valera: "trujillo",
+    "san felipe": "yaracuy",
+    "la guaira": "vargas",
+  };
+
+  Object.entries(mapaCiudadesARegion).forEach(([ciudad, regionOficial]) => {
+    const ciudadNorm = normalizar(ciudad);
+    if (ciudadNorm && txtConBordes.includes(` ${ciudadNorm} `)) {
+      agregarRegionUnica(regionOficial);
+    }
+  });
+
+  // 3. Intereses / categorías frecuentes (acumula múltiples coincidencias)
+  const reglasInteres = [
+    {
+      clave: "capilar",
+      patrones: ["capilar", "cabello", "anticaida", "shampoo", "keratina"],
+    },
+    {
+      clave: "skincare",
+      patrones: ["skincare", "piel", "facial", "hidratacion", "serum"],
+    },
+    {
+      clave: "maquillaje",
+      patrones: ["maquillaje", "cosmetico", "cosmetica", "labial", "rubor"],
+    },
+    {
+      clave: "higiene bucal",
+      patrones: ["higiene bucal", "bucal", "dental", "dientes"],
+    },
+    {
+      clave: "tecnologia",
+      patrones: ["tecnologia", "electron", "celular", "gadget"],
+    },
+  ];
+
+  for (const regla of reglasInteres) {
+    const coincide = regla.patrones.some((p) =>
+      txtConBordes.includes(normalizar(p)),
+    );
+    if (coincide && !obj.intereses.includes(regla.clave)) {
+      obj.intereses.push(regla.clave);
+    }
+  }
+  obj.interes = obj.intereses[0] || "";
+
+  // 4. Teléfono ausente
   if (
-    txtLimpio.includes("sin telefono") ||
-    txtLimpio.includes("no tiene telefono") ||
-    txtLimpio.includes("sin celular")
+    /\b(sin telefono|no tiene telefono|sin celular|sin whatsapp|sin numero)\b/.test(
+      txtConBordes,
+    )
   ) {
     obj.sin_telefono = true;
   }
 
-  const matchEdad = txtLimpio.match(/(\d+)/);
-  if (matchEdad) {
-    obj.edad_valor = parseInt(matchEdad[1]);
-    if (
-      txtLimpio.includes("mayor") ||
-      txtLimpio.includes("mas de") ||
-      txtLimpio.includes(">")
-    ) {
-      obj.edad_operador = "MAYOR";
-    } else if (
-      txtLimpio.includes("menor") ||
-      txtLimpio.includes("menos de") ||
-      txtLimpio.includes("<")
-    ) {
-      obj.edad_operador = "MENOR";
-    } else {
-      obj.edad_operador = "IGUAL";
+  // 5. Edad (evita tomar números largos como teléfonos o IDs)
+  const matchRango = txtConBordes.match(
+    /\b(?:entre(?:\s+las\s+edades\s+de|\s+edad(?:es)?(?:\s+de)?)?|\bde)\s+(\d{1,2})\s+(?:y|a|hasta|-)\s+(\d{1,2})\b/,
+  );
+
+  if (matchRango && matchRango[1] && matchRango[2]) {
+    let minEdad = parseInt(matchRango[1], 10);
+    let maxEdad = parseInt(matchRango[2], 10);
+    if (minEdad > 0 && maxEdad > 0 && minEdad <= 110 && maxEdad <= 110) {
+      if (minEdad > maxEdad) {
+        const tmp = minEdad;
+        minEdad = maxEdad;
+        maxEdad = tmp;
+      }
+      obj.edad_operador = "ENTRE";
+      obj.edad_min = minEdad;
+      obj.edad_max = maxEdad;
+      obj.edad_valor = minEdad;
+    }
+  } else {
+    const matchEdad = txtConBordes.match(/\b(\d{1,2})\b/);
+    if (matchEdad && matchEdad[1]) {
+      const valorEdad = parseInt(matchEdad[1], 10);
+      if (valorEdad > 0 && valorEdad <= 110) {
+        obj.edad_valor = valorEdad;
+        if (
+          txtConBordes.includes(" mayor") ||
+          txtConBordes.includes(" mayores") ||
+          txtConBordes.includes(" mas de") ||
+          txtConBordes.includes(" arriba de") ||
+          txtLimpio.includes(" >")
+        ) {
+          obj.edad_operador = "MAYOR";
+        } else if (
+          txtConBordes.includes(" menor") ||
+          txtConBordes.includes(" menores") ||
+          txtConBordes.includes(" menos de") ||
+          txtConBordes.includes(" debajo de") ||
+          txtLimpio.includes(" <")
+        ) {
+          obj.edad_operador = "MENOR";
+        } else if (
+          txtConBordes.includes(" edad") ||
+          txtConBordes.includes(" anos") ||
+          txtConBordes.includes(" ano") ||
+          txtConBordes.includes(" igual") ||
+          txtConBordes.includes(" de ") ||
+          txtLimpio.includes(" =")
+        ) {
+          obj.edad_operador = "IGUAL";
+        }
+      }
     }
   }
 
@@ -7583,36 +8370,90 @@ document.addEventListener("click", (e) => {
   }
 });
 
-window.toggleMenuPresetsIA = function () {
-  const menu = document.getElementById("menuPresetsIA");
-  if (!menu) return;
+window.toggleMenuPresetsIA = function (event) {
+  if (event) event.stopPropagation();
 
-  if (menu.classList.contains("hidden")) {
-    renderizarPresetsIA();
-    menu.classList.remove("hidden");
-  } else {
-    menu.classList.add("hidden");
+  const menu = document.getElementById("menuPresetsIA");
+  const contenedor = document.getElementById("lista-presets-container");
+
+  console.log("[PresetsIA] toggleMenuPresetsIA() disparado", {
+    menuExiste: !!menu,
+    contenedorExiste: !!contenedor,
+    teniaHidden: menu ? menu.classList.contains("hidden") : null,
+    hijosAntes: contenedor ? contenedor.children.length : null,
+  });
+
+  if (!menu) {
+    console.warn("[PresetsIA] No se encontró #menuPresetsIA en el DOM.");
+    return;
   }
+
+  if (contenedor && contenedor.children.length === 0) {
+    console.log(
+      "[PresetsIA] Contenedor vacío al abrir; llamando a renderizarPresetsIA()...",
+    );
+    renderizarPresetsIA();
+  }
+
+  menu.classList.toggle("hidden");
+
+  const rect = menu.getBoundingClientRect();
+  const styles = window.getComputedStyle(menu);
+
+  console.log("[PresetsIA] Estado post-toggle:", {
+    ahoraTieneHidden: menu.classList.contains("hidden"),
+    hijosDespues: contenedor ? contenedor.children.length : null,
+    display: styles.display,
+    visibility: styles.visibility,
+    zIndex: styles.zIndex,
+    rect: {
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+    },
+  });
 };
 
 function renderizarPresetsIA() {
   const contenedor = document.getElementById("lista-presets-container");
-  if (!contenedor || contenedor.children.length > 0) return;
+  console.log(
+    "[PresetsIA] renderizarPresetsIA() -> contenedor:",
+    !!contenedor,
+    "hijos actuales:",
+    contenedor ? contenedor.children.length : 0,
+  );
+
+  if (!contenedor) {
+    console.warn(
+      "[PresetsIA] No se encontró #lista-presets-container en el DOM.",
+    );
+    return;
+  }
+
+  if (contenedor.children.length > 0) {
+    console.log("[PresetsIA] Contenedor ya poblado, omitiendo re-render.");
+    return;
+  }
 
   listaAutoPromptsVarius.forEach((promptText, index) => {
     const btnPreset = document.createElement("button");
     btnPreset.type = "button";
     btnPreset.className =
-      "w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-purple-50 hover:text-purple-900 transition-all flex items-center gap-2 group cursor-pointer border border-transparent hover:border-purple-200";
+      "w-full min-w-0 text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-purple-50 hover:text-purple-900 transition-all flex items-center gap-2.5 group cursor-pointer border border-transparent hover:border-purple-200";
+    btnPreset.title = promptText;
     btnPreset.innerHTML = `
       <span class="w-5 h-5 rounded-lg bg-purple-100 text-purple-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center text-[10px] font-black flex-shrink-0 transition-colors">${index + 1}</span>
-      <span class="truncate flex-1">${promptText}</span>
+      <span class="truncate flex-1 min-w-0">${promptText}</span>
     `;
 
-    btnPreset.onclick = () => {
+    btnPreset.onclick = (e) => {
+      e.stopPropagation();
       const input = document.getElementById("promptFiltroMasivoIA");
       if (input) {
         input.value = promptText;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
       }
       const menu = document.getElementById("menuPresetsIA");
       if (menu) menu.classList.add("hidden");
@@ -7620,7 +8461,41 @@ function renderizarPresetsIA() {
 
     contenedor.appendChild(btnPreset);
   });
+  console.log(
+    "[PresetsIA] Presets renderizados. Total hijos en #lista-presets-container:",
+    contenedor.children.length,
+  );
 }
+
+function inicializarCierrePresetsIA() {
+  document.addEventListener("click", (e) => {
+    const menu = document.getElementById("menuPresetsIA");
+    const input = document.getElementById("promptFiltroMasivoIA");
+    if (!menu || menu.classList.contains("hidden")) return;
+
+    const clicEnMenu = menu.contains(e.target);
+    const clicEnInput = input && input.contains(e.target);
+    const clicEnDisparador = Boolean(
+      e.target.closest("[data-toggle-presets-ia], #btnPresetsIA"),
+    );
+
+    if (!clicEnMenu && !clicEnInput && !clicEnDisparador) {
+      menu.classList.add("hidden");
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const menu = document.getElementById("menuPresetsIA");
+      if (menu && !menu.classList.contains("hidden")) {
+        menu.classList.add("hidden");
+      }
+    }
+  });
+}
+
+// Llamar justo al inicializar el módulo de comunicaciones
+inicializarCierrePresetsIA();
 
 // Cerrar el menú al hacer clic fuera
 document.addEventListener("click", (e) => {
@@ -8078,3 +8953,1483 @@ document.addEventListener("click", (e) => {
 
   window.initPromptsEnfoqueCampana = renderizarYMostrarPopoverPromptsCampana;
 })();
+
+// ==========================================
+// 📲 FLUJO UNIFICADO DE BOLETINES POR WHATSAPP + AUDITORÍA + SIGUIENTE PENDIENTE
+// ==========================================
+
+const _waTrace = (paso, payload) => {
+  try {
+    console.log(
+      `%c[WA-TRACE] ${paso}`,
+      "color:#10b981;font-weight:bold;",
+      payload,
+    );
+  } catch (_) {}
+};
+function _waDigitosVarius(tel = "") {
+  let d = String(tel || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/\D/g, "");
+  if (!d) return "";
+  if (d.length === 10 && d.startsWith("4")) return "58" + d;
+  if (d.length === 11 && d.startsWith("0")) return "58" + d.substring(1);
+  return d;
+}
+
+function _waTextoVarius({
+  nombre = "Cliente VIP",
+  asunto = "",
+  cuerpo = "",
+  urlAdjunta = "",
+  saludo = false,
+}) {
+  const nom = String(nombre || "Cliente VIP").trim() || "Cliente VIP";
+  const sub = String(asunto || "")
+    .replace(/\[\(NOMBRE\)\]/gi, nom)
+    .replace(/\{\{nombre\}\}/gi, nom)
+    .replace(/\{nombre\}/gi, nom)
+    .replace(/\uFFFD/g, "")
+    .trim();
+
+  let txt = String(cuerpo || "")
+    .replace(/\[\(NOMBRE\)\]/gi, nom)
+    .replace(/\{\{nombre\}\}/gi, nom)
+    .replace(/\{nombre\}/gi, nom)
+    .replace(/\uFFFD/g, "")
+    .trim();
+
+  // Quita líneas previas de "Catálogo VIP:" o URLs sueltas para evitar duplicados
+  txt = txt
+    .replace(/^[🔗🎯]?\s*Catálogo VIP:\s*https?:\/\/\S+/gim, "")
+    .replace(/https?:\/\/(?:www\.)?variusonline\.com\S*/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  // Evita doble saludo si el cuerpo ya empieza con Hola / ¡Hola
+  const yaSaluda = /^¡?hola\b/i.test(txt);
+  if (saludo && !yaSaluda) {
+    txt = `¡Hola, ${nom}!\n\n${txt}`;
+  }
+
+  const partes = [];
+  if (sub && !txt.toLowerCase().includes(sub.toLowerCase())) {
+    partes.push(`*${sub}*`);
+  }
+  if (txt) partes.push(txt);
+
+  const link = String(urlAdjunta || "").trim();
+  if (link) {
+    partes.push(`Catálogo VIP: ${link}`);
+  }
+
+  partes.push("_Varius Online_");
+  return partes.join("\n\n").trim();
+}
+
+function _waObtenerConteoPendientes(destinatarios = []) {
+  const arr = Array.isArray(destinatarios) ? destinatarios : [];
+  const total = arr.length;
+  const enviados = arr.filter((x) => x && x.envioWhatsapp === true).length;
+  const pendientes = arr.filter(
+    (x) =>
+      x &&
+      x.envioWhatsapp !== true &&
+      Boolean(
+        typeof _waDigitosVarius === "function"
+          ? _waDigitosVarius(x.telefono || "")
+          : "",
+      ),
+  ).length;
+  return { total, enviados, pendientes };
+}
+
+function _waRefrescarContadores(idDoc, destinatarios = []) {
+  const { total, enviados, pendientes } =
+    _waObtenerConteoPendientes(destinatarios);
+
+  const badge = document.getElementById("auditoria-campana-total");
+  if (badge) badge.textContent = `${enviados} / ${total}`;
+
+  const btnSig = document.getElementById("btn-siguiente-pendiente-wa");
+  if (btnSig) {
+    btnSig.disabled = pendientes === 0;
+    btnSig.innerHTML =
+      pendientes > 0
+        ? `<i class="fa-brands fa-whatsapp text-xs"></i> <span>Siguiente Pendiente (${pendientes})</span>`
+        : `<i class="fa-solid fa-check-double text-xs"></i> <span>Todos Enviados (${enviados}/${total})</span>`;
+  }
+
+  if (idDoc) {
+    const fila = document.querySelector(`[data-id-boletin="${idDoc}"]`);
+    const spanCont = fila?.querySelector(".contador-envios-wa");
+    if (spanCont) spanCont.textContent = `${enviados} / ${total}`;
+  }
+}
+
+function _waRenderizarBarraSiguientePendiente(
+  idDoc,
+  asunto,
+  cuerpo,
+  urlAdjunta,
+  destinatarios,
+) {
+  const listaActual =
+    window._mapaHistorialBoletines instanceof Map && idDoc
+      ? window._mapaHistorialBoletines.get(idDoc)?.destinatarios ||
+        destinatarios
+      : destinatarios;
+
+  const destSeguros = Array.isArray(listaActual) ? listaActual : [];
+  const { total, enviados, pendientes } =
+    typeof _waObtenerConteoPendientes === "function"
+      ? _waObtenerConteoPendientes(destSeguros)
+      : {
+          total: destSeguros.length,
+          enviados: destSeguros.filter((x) => x?.envioWhatsapp === true).length,
+          pendientes: destSeguros.filter(
+            (x) =>
+              x &&
+              x.envioWhatsapp !== true &&
+              Boolean(
+                typeof _waDigitosVarius === "function"
+                  ? _waDigitosVarius(x.telefono || "")
+                  : "",
+              ),
+          ).length,
+        };
+
+  let barra = document.getElementById("varius-barra-siguiente-pendiente");
+
+  if (!idDoc || pendientes <= 0) {
+    if (barra) barra.remove();
+    return;
+  }
+
+  if (!barra) {
+    barra = document.createElement("div");
+    barra.id = "varius-barra-siguiente-pendiente";
+    barra.className =
+      "fixed bottom-5 right-5 z-[10002] w-[calc(100%-2.5rem)] max-w-sm bg-slate-950 text-white border border-emerald-500/40 rounded-2xl p-4 shadow-2xl space-y-3";
+    document.body.appendChild(barra);
+  }
+
+  const escapar = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const siguiente = destSeguros.find(
+    (x) =>
+      x &&
+      x.envioWhatsapp !== true &&
+      Boolean(
+        typeof _waDigitosVarius === "function"
+          ? _waDigitosVarius(x.telefono || "")
+          : "",
+      ),
+  );
+
+  barra.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <span class="text-[9px] font-black uppercase tracking-widest text-emerald-400 block">
+          Despacho WhatsApp (${enviados} / ${total} enviados)
+        </span>
+        <p class="text-xs font-black text-white uppercase truncate mt-0.5">
+          Próximo: ${escapar(siguiente?.nombre || "Cliente VIP")}
+        </p>
+        <p class="text-[11px] font-mono text-slate-300 truncate">
+          ${escapar(siguiente?.telefono || "N/A")} • ${pendientes} pendiente(s)
+        </p>
+      </div>
+      <button
+        id="btn-flotante-cerrar-pendiente"
+        type="button"
+        class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-rose-500 text-slate-400 hover:text-white flex items-center justify-center text-xs cursor-pointer transition-colors flex-shrink-0"
+        title="Cerrar panel"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        id="btn-flotante-siguiente-pendiente"
+        type="button"
+        class="flex-1 h-9 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+      >
+        <i class="fa-brands fa-whatsapp text-xs"></i>
+        <span>Siguiente Pendiente (${pendientes})</span>
+      </button>
+      <button
+        id="btn-flotante-abrir-auditoria"
+        type="button"
+        class="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors"
+      >
+        Auditar
+      </button>
+    </div>
+  `;
+
+  document
+    .getElementById("btn-flotante-cerrar-pendiente")
+    ?.addEventListener("click", () => {
+      document.getElementById("varius-barra-siguiente-pendiente")?.remove();
+    });
+
+  const btnSiguiente = document.getElementById(
+    "btn-flotante-siguiente-pendiente",
+  );
+  btnSiguiente?.addEventListener("click", async () => {
+    if (btnSiguiente.disabled) return;
+    btnSiguiente.disabled = true;
+
+    try {
+      const listaActiva =
+        window._mapaHistorialBoletines instanceof Map && idDoc
+          ? window._mapaHistorialBoletines.get(idDoc)?.destinatarios ||
+            destSeguros
+          : destSeguros;
+
+      const idxPend = listaActiva.findIndex(
+        (s) =>
+          s &&
+          s.envioWhatsapp !== true &&
+          Boolean(
+            typeof _waDigitosVarius === "function"
+              ? _waDigitosVarius(s.telefono || "")
+              : "",
+          ),
+      );
+
+      if (idxPend === -1) {
+        barra.remove();
+        return;
+      }
+
+      const dest = listaActiva[idxPend];
+      const digitos =
+        typeof _waDigitosVarius === "function"
+          ? _waDigitosVarius(dest.telefono || "")
+          : "";
+      const msg =
+        typeof _waTextoVarius === "function"
+          ? _waTextoVarius({
+              nombre: dest.nombre || "Cliente VIP",
+              asunto,
+              cuerpo,
+              urlAdjunta,
+              saludo: true,
+            })
+          : cuerpo;
+      const urlWa = `https://wa.me/${digitos}?text=${encodeURIComponent(msg)}`;
+
+      await _waMarcarYGuardarUno(idDoc, listaActiva, idxPend, urlWa);
+      _waRenderizarBarraSiguientePendiente(
+        idDoc,
+        asunto,
+        cuerpo,
+        urlAdjunta,
+        listaActiva,
+      );
+    } finally {
+      if (document.body.contains(btnSiguiente)) {
+        btnSiguiente.disabled = false;
+      }
+    }
+  });
+
+  document
+    .getElementById("btn-flotante-abrir-auditoria")
+    ?.addEventListener("click", () => {
+      const listaActiva =
+        window._mapaHistorialBoletines instanceof Map && idDoc
+          ? window._mapaHistorialBoletines.get(idDoc)?.destinatarios ||
+            destSeguros
+          : destSeguros;
+
+      window.abrirAuditoriaCampana(
+        idDoc,
+        listaActiva,
+        encodeURIComponent(cuerpo || ""),
+        urlAdjunta || "",
+      );
+    });
+}
+
+async function _waMarcarYGuardarUno(idDoc, destinatarios, idx, urlWa) {
+  if (
+    !Array.isArray(destinatarios) ||
+    typeof idx !== "number" ||
+    !Number.isInteger(idx) ||
+    idx < 0 ||
+    !destinatarios[idx]
+  ) {
+    return false;
+  }
+
+  if (urlWa) {
+    window.open(urlWa, "_blank", "noopener,noreferrer");
+  }
+
+  // Marcar en true SOLO el destinatario correspondiente a idx; los demás mantienen su estado actual
+  destinatarios[idx] = {
+    ...destinatarios[idx],
+    envioWhatsapp: true,
+  };
+
+  if (typeof marcarComoEnviadoVisual === "function") {
+    marcarComoEnviadoVisual(idx);
+  }
+
+  if (window._mapaHistorialBoletines instanceof Map && idDoc) {
+    const prev = window._mapaHistorialBoletines.get(idDoc) || {};
+    window._mapaHistorialBoletines.set(idDoc, {
+      ...prev,
+      destinatarios: [...destinatarios],
+    });
+  }
+
+  const refrescarContadores =
+    typeof _waRefrescarContadores === "function"
+      ? _waRefrescarContadores
+      : typeof window._waRefrescarContadores === "function"
+        ? window._waRefrescarContadores
+        : null;
+
+  if (refrescarContadores) {
+    refrescarContadores(idDoc, destinatarios);
+  }
+
+  if (idDoc && typeof actualizarEstadoEnFirestore === "function") {
+    return await actualizarEstadoEnFirestore(idDoc, destinatarios);
+  }
+
+  return true;
+}
+
+window.procederConDespachoMasivoReal = async function () {
+  const modalInstance = document.getElementById("varius-modal-comunicaciones");
+  const overlayConfirm =
+    document.getElementById("varius-confirm-despacho") ||
+    document.getElementById("varius-confirm-overlay");
+
+  if (overlayConfirm) {
+    overlayConfirm.classList.add("hidden");
+    overlayConfirm.classList.remove("flex");
+  }
+
+  const asuntoInput = document.getElementById("nuevo-campana-asunto");
+  const enlaceInput = document.getElementById("nuevo-campana-catalogo");
+  const cuerpoTextarea = document.getElementById("nuevo-campana-cuerpo");
+
+  const normUrl = (u = "") =>
+    String(u || "")
+      .trim()
+      .replace(/variusonline\.shop/gi, "variusonline.com");
+  const asunto = asuntoInput ? asuntoInput.value.trim().toUpperCase() : "";
+  const cuerpo = cuerpoTextarea ? cuerpoTextarea.value.trim() : "";
+  const urlAdjunta = normUrl(enlaceInput ? enlaceInput.value : "");
+  if (enlaceInput && enlaceInput.value.trim() !== urlAdjunta) {
+    enlaceInput.value = urlAdjunta;
+  }
+
+  const seleccionados = Array.isArray(window.loteSuscriptoresSeleccionados)
+    ? [...window.loteSuscriptoresSeleccionados]
+    : [];
+  const canalActual = String(window.canalInyeccionSeleccionado || "WHATSAPP")
+    .trim()
+    .toUpperCase();
+
+  const cuerpoBase = normUrl(cuerpo)
+    .replace(/\uFFFD/g, "")
+    .replace(/^[🔗🎯]?\s*Catálogo VIP:\s*https?:\/\/\S+/gim, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const cuerpoFinal = cuerpoBase;
+
+  const btnDespachar = modalInstance?.querySelector(
+    'button[onclick*="ejecutarDisparoMasivoBoletin"]',
+  );
+  const htmlOriginal = btnDespachar ? btnDespachar.innerHTML : "";
+
+  const TELEFONO_RESPALDO_EMPRESA = "584125035325";
+  const _normalizarTelefonoRegistrado = (raw = "") => {
+    let d = String(raw || "").replace(/\D+/g, "");
+    if (!d) return "";
+    if (d.startsWith("0") && d.length === 11) d = `58${d.slice(1)}`;
+    else if (d.length === 10) d = `58${d}`;
+    return d;
+  };
+
+  const _extraerIdCatalogoDesdeUrl = (urlTexto = "") => {
+    const raw = String(urlTexto || "").trim();
+    if (!raw) return "";
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      const idParam = parsed.searchParams.get("id");
+      if (idParam) return String(idParam).trim().toLowerCase();
+    } catch (_) {}
+    const match = raw.match(/[?&]id=([^&#]+)/i);
+    return match ? decodeURIComponent(match[1]).trim().toLowerCase() : "";
+  };
+
+  try {
+    if (btnDespachar) {
+      btnDespachar.disabled = true;
+      btnDespachar.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-xs"></i> <span>Procesando Boletin...</span>`;
+    }
+
+    const listaDestinatarios = seleccionados.map((sub) => {
+      const telRaw =
+        sub.telefono || sub.phone || sub.celular || sub.whatsapp || "";
+      const telLimpioTexto = String(telRaw || "").trim();
+      return {
+        nombre: sub.nombre || "SUSCRIPTOR VIP",
+        email: sub.email || "Sin correo",
+        telefono:
+          telLimpioTexto && telLimpioTexto.toUpperCase() !== "SIN TELÉFONO"
+            ? telLimpioTexto
+            : "N/A",
+        envioWhatsapp: false,
+      };
+    });
+
+    if (typeof _waTrace === "function") {
+      _waTrace("1. listaDestinatarios creada", {
+        total: listaDestinatarios.length,
+        estados: listaDestinatarios.map((d, i) => ({
+          i,
+          nombre: d.nombre,
+          tel: d.telefono,
+          envioWhatsapp: d.envioWhatsapp,
+        })),
+      });
+    }
+
+    const firestoreInst =
+      typeof db !== "undefined" && db && db.type === "firestore"
+        ? db
+        : window.db && window.db.type === "firestore"
+          ? window.db
+          : null;
+
+    if (!firestoreInst) {
+      throw new Error("No se encontró instancia válida de Firestore (db).");
+    }
+
+    // Resolver teléfono registrado del usuario autenticado desde users/<uid>
+    let telefonoEmisor = "";
+    let emisorUid = "";
+    try {
+      const authMod =
+        await import("https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js");
+      const authInst =
+        typeof auth !== "undefined" && auth ? auth : authMod.getAuth();
+      const usuarioActual = authInst?.currentUser || null;
+
+      if (usuarioActual?.uid) {
+        emisorUid = usuarioActual.uid;
+        let fnDoc = typeof doc !== "undefined" ? doc : window.doc;
+        let fnGetDoc = typeof getDoc !== "undefined" ? getDoc : window.getDoc;
+        if (!fnDoc || !fnGetDoc) {
+          const fsMod =
+            await import("https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js");
+          fnDoc = fnDoc || fsMod.doc;
+          fnGetDoc = fnGetDoc || fsMod.getDoc;
+        }
+        const userSnap = await fnGetDoc(
+          fnDoc(firestoreInst, "users", usuarioActual.uid),
+        );
+        if (userSnap.exists()) {
+          telefonoEmisor = _normalizarTelefonoRegistrado(
+            userSnap.data()?.phone,
+          );
+        }
+      }
+    } catch (errUser) {
+      console.warn(
+        "⚠️ [VariUs VIP]: No se pudo leer el teléfono del usuario en users/<uid>:",
+        errUser,
+      );
+    }
+    telefonoEmisor = telefonoEmisor || TELEFONO_RESPALDO_EMPRESA;
+
+    if (typeof _waTrace === "function") {
+      _waTrace("2. Payload antes de addDoc", {
+        totalEnviados: seleccionados.length,
+        estados: listaDestinatarios.map((d, i) => ({
+          i,
+          envioWhatsapp: d.envioWhatsapp,
+        })),
+      });
+    }
+
+    const nuevoDoc = await addDoc(
+      collection(firestoreInst, "newsletter_history"),
+      {
+        asunto,
+        cuerpo: cuerpoFinal,
+        canalUtilizado: canalActual,
+        totalEnviados: seleccionados.length,
+        urlAdjunta,
+        telefonoEmisor,
+        ...(emisorUid ? { emisorUid } : {}),
+        fechaDespacho: serverTimestamp(),
+        destinatarios: listaDestinatarios,
+      },
+    );
+
+    // Sincronizar telefonoEmisor y estado de envío en catalogos_medida si hay ?id= en urlAdjunta
+    const idCatalogoAdjunto = _extraerIdCatalogoDesdeUrl(urlAdjunta);
+    if (idCatalogoAdjunto) {
+      try {
+        let fnDoc = typeof doc !== "undefined" ? doc : window.doc;
+        let fnUpdateDoc =
+          typeof updateDoc !== "undefined" ? updateDoc : window.updateDoc;
+        if (!fnDoc || !fnUpdateDoc) {
+          const fsMod =
+            await import("https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js");
+          fnDoc = fnDoc || fsMod.doc;
+          fnUpdateDoc = fnUpdateDoc || fsMod.updateDoc;
+        }
+        let fnIncrement =
+          typeof increment !== "undefined" ? increment : window.increment;
+        if (!fnIncrement) {
+          const fsMod =
+            await import("https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js");
+          fnIncrement = fsMod.increment;
+        }
+        await fnUpdateDoc(
+          fnDoc(firestoreInst, "catalogos_medida", idCatalogoAdjunto),
+          {
+            telefonoEmisor,
+            ...(emisorUid ? { emisorUid } : {}),
+            statusEnvio: "ENVIADO",
+            fechaEnvio: serverTimestamp(),
+            enviosCount: fnIncrement(1),
+          },
+        );
+      } catch (errCat) {
+        console.warn(
+          `⚠️ [VariUs VIP]: No se pudo sincronizar telefonoEmisor en catalogos_medida/${idCatalogoAdjunto}:`,
+          errCat,
+        );
+      }
+    }
+
+    if (window._mapaHistorialBoletines instanceof Map) {
+      window._mapaHistorialBoletines.set(nuevoDoc.id, {
+        asunto,
+        cuerpo: cuerpoFinal,
+        urlAdjunta,
+        telefonoEmisor,
+        destinatarios: [...listaDestinatarios],
+      });
+    }
+
+    // Abrir ÚNICAMENTE el primer destinatario con teléfono válido y marcar solo ese en true
+    if (canalActual === "WHATSAPP") {
+      const primerIdx = listaDestinatarios.findIndex((item) =>
+        Boolean(
+          typeof _waDigitosVarius === "function"
+            ? _waDigitosVarius(item.telefono || "")
+            : "",
+        ),
+      );
+
+      if (primerIdx !== -1) {
+        const destPrimero = listaDestinatarios[primerIdx];
+        const digitosPrimero =
+          typeof _waDigitosVarius === "function"
+            ? _waDigitosVarius(destPrimero.telefono || "")
+            : "";
+        const msgPrimero =
+          typeof _waTextoVarius === "function"
+            ? _waTextoVarius({
+                nombre: destPrimero.nombre || "Cliente VIP",
+                asunto,
+                cuerpo: cuerpoFinal,
+                urlAdjunta,
+                saludo: false,
+              })
+            : cuerpoFinal;
+
+        const urlPrimero = `https://wa.me/${digitosPrimero}?text=${encodeURIComponent(msgPrimero)}`;
+
+        if (typeof _waTrace === "function") {
+          _waTrace("3. Marcando primerIdx vía _waMarcarYGuardarUno", {
+            docId: nuevoDoc.id,
+            primerIdx,
+          });
+        }
+
+        await _waMarcarYGuardarUno(
+          nuevoDoc.id,
+          listaDestinatarios,
+          primerIdx,
+          urlPrimero,
+        );
+      }
+
+      if (typeof _waRenderizarBarraSiguientePendiente === "function") {
+        _waRenderizarBarraSiguientePendiente(
+          nuevoDoc.id,
+          asunto,
+          cuerpoFinal,
+          urlAdjunta,
+          listaDestinatarios,
+        );
+      }
+    }
+
+    window.loteSuscriptoresSeleccionados = [];
+
+    if (typeof window.cerrarModalRedactorNews === "function") {
+      window.cerrarModalRedactorNews();
+    } else {
+      if (asuntoInput) asuntoInput.value = "";
+      if (cuerpoTextarea) cuerpoTextarea.value = "";
+      if (enlaceInput) enlaceInput.value = "";
+      if (modalInstance) modalInstance.classList.add("hidden");
+    }
+
+    document
+      .querySelectorAll(
+        ".dynamic-subscriber-checkbox:checked, .checkbox-suscriptor-vip:checked, .checkbox-cliente-lead:checked",
+      )
+      .forEach((cb) => {
+        cb.checked = false;
+        const tarjeta = cb.closest(
+          ".w-full, .tarjeta-suscriptor, div[class*='rounded-[2rem]']",
+        );
+        if (tarjeta) {
+          tarjeta.classList.remove(
+            "ring-2",
+            "ring-purple-500",
+            "scale-[1.02]",
+            "shadow-lg",
+          );
+        }
+      });
+
+    if (typeof window.lanzarNotificacionVarius === "function") {
+      window.lanzarNotificacionVarius();
+    }
+  } catch (err) {
+    console.error("❌ Error en procederConDespachoMasivoReal:", err);
+    if (typeof window._notificarVariusBoletin === "function") {
+      window._notificarVariusBoletin(
+        "Error al procesar el boletín en Firestore.",
+        "error",
+        "ERROR DE DESPACHO",
+      );
+    } else {
+      alert("⚠️ Error al procesar el boletín.");
+    }
+  } finally {
+    if (btnDespachar) {
+      btnDespachar.disabled = false;
+      btnDespachar.innerHTML =
+        htmlOriginal ||
+        `<i class="fa-solid fa-paper-plane text-xs"></i> Despachar Boletin`;
+    }
+  }
+};
+
+(function () {
+  const DOMINIO_CATALOGO_VIP = "https://variusonline.com/";
+
+  const _normalizarTextoVIP = (txt = "") =>
+    String(txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const _generarSlugVIP = (txt = "propuesta-vip") =>
+    String(txt || "propuesta-vip")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36) || "propuesta-vip";
+
+  const _resolverDbVIP = () =>
+    typeof db !== "undefined" && db && db.type === "firestore"
+      ? db
+      : window.db && window.db.type === "firestore"
+        ? window.db
+        : null;
+
+  const _construirUrlCatalogoVIP = (idDoc = "") => {
+    const limpios = String(idDoc || "").trim();
+    if (!limpios) return "https://variusonline.com/catalogo.html";
+    return `https://variusonline.com/catalogo.html?id=${encodeURIComponent(limpios)}`;
+  };
+
+  const _construirUrlPreviewLocalVIP = (idDoc = "") => {
+    const limpios = String(idDoc || "").trim();
+    if (!limpios) return `${window.location.origin}/catalogo.html`;
+    return `${window.location.origin}/catalogo.html?id=${encodeURIComponent(limpios)}`;
+  };
+
+  async function _obtenerCatalogosMedidaVIP(forzarRecarga = false) {
+    if (
+      !forzarRecarga &&
+      Array.isArray(window._cacheCatalogosMedidaVIP) &&
+      window._cacheCatalogosMedidaVIP.length > 0
+    ) {
+      return window._cacheCatalogosMedidaVIP;
+    }
+
+    const firestoreInst = _resolverDbVIP();
+    if (!firestoreInst) return window._cacheCatalogosMedidaVIP || [];
+
+    try {
+      let funcionGetDocs =
+        typeof getDocs !== "undefined" ? getDocs : window.getDocs;
+      if (!funcionGetDocs) {
+        const mod =
+          await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js");
+        funcionGetDocs = mod.getDocs;
+      }
+
+      const snap = await funcionGetDocs(
+        collection(firestoreInst, "catalogos_medida"),
+      );
+      const lista = [];
+
+      if (snap && typeof snap.forEach === "function") {
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() || {};
+          const estado = String(data.status || "ACTIVO")
+            .trim()
+            .toUpperCase();
+          if (estado === "INACTIVO" || estado === "ARCHIVADO") return;
+
+          lista.push({
+            id: docSnap.id,
+            clienteDestino: String(data.clienteDestino || "").trim(),
+            tituloCatalogo: String(
+              data.tituloCatalogo || data.titulo || docSnap.id,
+            ).trim(),
+            descripcion: String(data.descripcion || "").trim(),
+            url: _construirUrlCatalogoVIP(docSnap.id),
+          });
+        });
+      }
+
+      window._cacheCatalogosMedidaVIP = lista;
+      return lista;
+    } catch (err) {
+      console.warn("⚠️ [VariUs VIP]: No se pudo cargar catalogos_medida:", err);
+      return window._cacheCatalogosMedidaVIP || [];
+    }
+  }
+
+  function _ordenarCatalogosPorContexto(catalogos = []) {
+    const lote = Array.isArray(window.loteSuscriptoresSeleccionados)
+      ? window.loteSuscriptoresSeleccionados
+      : [];
+    const nombresLote = lote.map((s) => _normalizarTextoVIP(s?.nombre || ""));
+    const catsLote = Array.isArray(window.categoriasLoteActual)
+      ? window.categoriasLoteActual.map((c) => _normalizarTextoVIP(c))
+      : [];
+
+    const scoreCatalogo = (cat) => {
+      let score = 0;
+      const clienteNorm = _normalizarTextoVIP(cat.clienteDestino);
+      const textoNorm = _normalizarTextoVIP(
+        `${cat.clienteDestino} ${cat.tituloCatalogo} ${cat.descripcion} ${cat.id}`,
+      );
+
+      if (
+        clienteNorm &&
+        nombresLote.some(
+          (n) => n && (clienteNorm.includes(n) || n.includes(clienteNorm)),
+        )
+      ) {
+        score += 20;
+      }
+      if (catsLote.some((c) => c && textoNorm.includes(c))) {
+        score += 10;
+      }
+      return score;
+    };
+
+    return [...catalogos].sort((a, b) => scoreCatalogo(b) - scoreCatalogo(a));
+  }
+
+  async function _poblarSelectorCatalogosVIP(
+    idSeleccionado = "",
+    forzar = false,
+  ) {
+    const selectEl = document.getElementById("selector-catalogo-vip-existente");
+    if (!selectEl) return;
+
+    const catalogosRaw = await _obtenerCatalogosMedidaVIP(forzar);
+    const ordenados = _ordenarCatalogosPorContexto(catalogosRaw);
+
+    const valorActual = idSeleccionado || selectEl.value || "";
+    const fragment = document.createDocumentFragment();
+
+    const optDefault = document.createElement("option");
+    optDefault.value = "";
+    optDefault.textContent = `— Catálogos VIP (${ordenados.length}) —`;
+    fragment.appendChild(optDefault);
+
+    ordenados.forEach((cat) => {
+      const opt = document.createElement("option");
+      opt.value = cat.id;
+      const etiquetaCliente = cat.clienteDestino
+        ? `${cat.clienteDestino} · `
+        : "";
+      const textoCompleto = `${etiquetaCliente}${cat.tituloCatalogo} (${cat.id})`;
+      opt.textContent =
+        textoCompleto.length > 42
+          ? `${textoCompleto.slice(0, 39)}...`
+          : textoCompleto;
+      opt.title = textoCompleto;
+      opt.dataset.url = cat.url;
+      if (cat.id === valorActual) opt.selected = true;
+      fragment.appendChild(opt);
+    });
+
+    selectEl.innerHTML = "";
+    selectEl.appendChild(fragment);
+  }
+
+  function _renderizarPrevisualizacionVIP(estadoEl, idCatalogo = "") {
+    if (!estadoEl) return;
+
+    if (!idCatalogo) {
+      estadoEl.className =
+        "mt-1.5 text-[10px] font-medium text-slate-500 flex items-center gap-1 min-w-0";
+      estadoEl.innerHTML = `<i class="fa-solid fa-circle-info text-[10px] shrink-0"></i><span class="truncate">Elige un catálogo existente, créalo con IA o deja el enlace vacío/manual.</span>`;
+      return;
+    }
+
+    const urlPreview = _construirUrlPreviewLocalVIP(idCatalogo);
+    estadoEl.className =
+      "mt-1.5 text-[10px] font-bold text-emerald-700 flex items-center gap-1.5 min-w-0";
+    estadoEl.innerHTML = `
+    <i class="fa-solid fa-eye text-[10px] shrink-0"></i>
+    <a href="${urlPreview}" target="_blank" rel="noopener noreferrer"
+      class="underline hover:text-emerald-900 truncate"
+      title="Previsualizar catálogo en este entorno: ${urlPreview}">
+      Previsualizar catálogo VIP: ${idCatalogo}
+    </a>
+  `;
+  }
+
+  window.seleccionarCatalogoVIPExistente = function (idCatalogo) {
+    const inputEnlace = document.getElementById("nuevo-campana-catalogo");
+    const estadoEl = document.getElementById("estado-asistente-catalogo-vip");
+    if (!inputEnlace) return;
+
+    if (!idCatalogo) {
+      inputEnlace.value = "";
+      inputEnlace.dispatchEvent(new Event("input", { bubbles: true }));
+      _renderizarPrevisualizacionVIP(estadoEl, "", "");
+      return;
+    }
+
+    const urlReal = _construirUrlCatalogoVIP(idCatalogo);
+    inputEnlace.value = urlReal;
+    inputEnlace.dispatchEvent(new Event("input", { bubbles: true }));
+    _renderizarPrevisualizacionVIP(estadoEl, idCatalogo, urlReal);
+  };
+
+  window.generarCatalogoVIPDesdeCampanaConIA = async function () {
+    const inputEnlace = document.getElementById("nuevo-campana-catalogo");
+    const btnGenerarCat = document.getElementById(
+      "btn-generar-catalogo-vip-ia",
+    );
+    const estadoEl = document.getElementById("estado-asistente-catalogo-vip");
+
+    if (typeof window.guardarCatalogoAMedida !== "function") {
+      alert("⚠️ No está disponible guardarCatalogoAMedida.");
+      return;
+    }
+
+    const setEstado = (html, clase = "text-purple-700") => {
+      if (!estadoEl) return;
+      estadoEl.className = `mt-1.5 text-[10px] font-bold ${clase} flex items-center gap-1 min-w-0`;
+      estadoEl.innerHTML = html;
+    };
+
+    const htmlPrevio = btnGenerarCat ? btnGenerarCat.innerHTML : "";
+    if (btnGenerarCat) {
+      btnGenerarCat.disabled = true;
+      btnGenerarCat.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-[10px]"></i> <span>Creando...</span>`;
+    }
+
+    try {
+      setEstado(
+        `<i class="fa-solid fa-wand-magic-sparkles shrink-0"></i> <span class="truncate">Analizando cliente, categorías e inventario ACTIVE...</span>`,
+        "text-purple-700",
+      );
+
+      if (typeof cargarCacheProductosDesdeFirestore === "function") {
+        await cargarCacheProductosDesdeFirestore();
+      }
+
+      const inventario =
+        Array.isArray(window.listaProductosCloud) &&
+        window.listaProductosCloud.length > 0
+          ? window.listaProductosCloud
+          : typeof cacheProductosInventario !== "undefined" &&
+              Array.isArray(cacheProductosInventario)
+            ? cacheProductosInventario
+            : [];
+
+      if (inventario.length === 0) {
+        throw new Error(
+          "No hay productos ACTIVE disponibles para armar el catálogo.",
+        );
+      }
+
+      const lote = Array.isArray(window.loteSuscriptoresSeleccionados)
+        ? window.loteSuscriptoresSeleccionados
+        : [];
+      const clienteBase =
+        lote.length === 1 && lote[0]?.nombre
+          ? String(lote[0].nombre).trim().toUpperCase()
+          : "CLIENTES VIP VARIUS";
+
+      const categoriasLote = Array.isArray(window.categoriasLoteActual)
+        ? window.categoriasLoteActual.filter(Boolean)
+        : [];
+
+      const categoriasDisponibles = [
+        ...new Set(
+          inventario
+            .map((p) =>
+              String(p?.category || p?.categoria || "")
+                .trim()
+                .toUpperCase(),
+            )
+            .filter((c) => c && c !== "GENERAL"),
+        ),
+      ];
+
+      const categoriaPrincipal =
+        categoriasLote[0] || categoriasDisponibles[0] || "SELECCIÓN VIP";
+
+      let propuesta = {
+        titulo: `PROPUESTA VIP — ${String(categoriaPrincipal).toUpperCase()}`,
+        slug: _generarSlugVIP(`${clienteBase}-${categoriaPrincipal}`),
+        descripcion: `Selección exclusiva preparada para ${clienteBase} con enfoque en ${(categoriasLote.length ? categoriasLote : [categoriaPrincipal]).join(" y ")}, disponibilidad inmediata y atención preferencial.`,
+        categoriasAfin: categoriasLote.length
+          ? categoriasLote
+          : [categoriaPrincipal],
+      };
+
+      const apiKey = window.VARIUS_IA_CONFIG?.API_KEY;
+      const modelo = window.VARIUS_IA_CONFIG?.MODELO || "gemini-2.5-flash";
+
+      if (apiKey) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+          const prompt = `Eres el asistente comercial de VariUs (variusonline.com).
+Genera una propuesta de catálogo a medida con estos datos:
+- Cliente / Audiencia: ${clienteBase}
+- Categorías detectadas: ${categoriasLote.length ? categoriasLote.join(", ") : "No especificadas"}
+- Categorías en inventario: ${categoriasDisponibles.join(", ") || "Variadas"}
+- Asunto o idea actual: ${document.getElementById("nuevo-campana-asunto")?.value || "Campaña VIP"}
+
+Devuelve ÚNICAMENTE un JSON válido con estas llaves:
+{
+  "titulo": "Título corto en mayúsculas (máx 65 chars)",
+  "slug": "slug-corto-minusculas-sin-espacios",
+  "descripcion": "Descripción persuasiva breve (1-2 oraciones)",
+  "categoriasAfin": ["CATEGORIA_1", "CATEGORIA_2"]
+}`;
+
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.45,
+                maxOutputTokens: 500,
+                responseMimeType: "application/json",
+              },
+            }),
+          });
+
+          if (resp.ok) {
+            const jsonResp = await resp.json();
+            const rawText =
+              jsonResp?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+              "";
+            const limpio = rawText
+              .replace(/^```json\s*/i, "")
+              .replace(/^```\s*/i, "")
+              .replace(/\s*```$/, "")
+              .trim();
+            const parsed = JSON.parse(limpio);
+
+            propuesta = {
+              titulo: String(parsed.titulo || propuesta.titulo)
+                .toUpperCase()
+                .slice(0, 75),
+              slug: _generarSlugVIP(parsed.slug || propuesta.slug),
+              descripcion: String(
+                parsed.descripcion || propuesta.descripcion,
+              ).trim(),
+              categoriasAfin: Array.isArray(parsed.categoriasAfin)
+                ? parsed.categoriasAfin
+                    .map((x) => String(x).trim())
+                    .filter(Boolean)
+                : propuesta.categoriasAfin,
+            };
+          }
+        } catch (errIA) {
+          console.warn(
+            "⚠️ [VariUs VIP]: Fallback local al crear catálogo con IA:",
+            errIA,
+          );
+        }
+      }
+
+      const catsNorm = (propuesta.categoriasAfin || []).map(
+        _normalizarTextoVIP,
+      );
+      const productosOrdenados = [...inventario].sort((a, b) => {
+        const txtA = _normalizarTextoVIP(
+          `${a?.category || ""} ${a?.categoria || ""} ${a?.nombre || ""}`,
+        );
+        const txtB = _normalizarTextoVIP(
+          `${b?.category || ""} ${b?.categoria || ""} ${b?.nombre || ""}`,
+        );
+        const scoreA =
+          (catsNorm.some((c) => c && txtA.includes(c)) ? 10 : 0) +
+          (a?.isCombo ? 4 : 0) +
+          (a?.isOffer ? 3 : 0);
+        const scoreB =
+          (catsNorm.some((c) => c && txtB.includes(c)) ? 10 : 0) +
+          (b?.isCombo ? 4 : 0) +
+          (b?.isOffer ? 3 : 0);
+        return scoreB - scoreA;
+      });
+
+      const productosSeleccionados = productosOrdenados
+        .slice(0, Math.min(3, productosOrdenados.length))
+        .map((prod) => ({
+          id_producto: prod.id,
+          cantidad: 1,
+          descuento_aplicado: 0,
+        }));
+
+      const idUnico = `${propuesta.slug}-${Date.now().toString(36).slice(-4)}`;
+      const guardado = await window.guardarCatalogoAMedida(idUnico, {
+        cliente: clienteBase,
+        titulo: propuesta.titulo,
+        descripcion: propuesta.descripcion,
+        productos: productosSeleccionados,
+      });
+
+      if (!guardado?.exito) {
+        throw new Error("No se pudo guardar el catálogo en catalogos_medida.");
+      }
+
+      const urlFinalVIP = _construirUrlCatalogoVIP(idUnico);
+      if (inputEnlace) {
+        inputEnlace.value = urlFinalVIP;
+        inputEnlace.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
+      window._cacheCatalogosMedidaVIP = [];
+      await _poblarSelectorCatalogosVIP(idUnico, true);
+      _renderizarPrevisualizacionVIP(estadoEl, idUnico, urlFinalVIP);
+    } catch (err) {
+      console.error("❌ [VariUs VIP]: Error generando catálogo con IA:", err);
+      if (inputEnlace && !inputEnlace.value.trim()) {
+        inputEnlace.value = DOMINIO_CATALOGO_VIP;
+        inputEnlace.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      setEstado(
+        `<i class="fa-solid fa-triangle-exclamation shrink-0"></i> <span class="truncate">${err?.message || "No se pudo generar el catálogo VIP."}</span>`,
+        "text-rose-600",
+      );
+    } finally {
+      if (btnGenerarCat) {
+        btnGenerarCat.disabled = false;
+        btnGenerarCat.innerHTML = htmlPrevio;
+      }
+    }
+  };
+
+  window.prepararAsistenteCatalogoVIP = function () {
+    const inputEnlace = document.getElementById("nuevo-campana-catalogo");
+    if (!inputEnlace) return;
+
+    if (!document.getElementById("asistente-catalogo-vip-panel")) {
+      const panel = document.createElement("div");
+      panel.id = "asistente-catalogo-vip-panel";
+      panel.className =
+        "mt-2 p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 w-full max-w-full min-w-0 overflow-hidden";
+
+      panel.innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-1.5 w-full min-w-0">
+          <select id="selector-catalogo-vip-existente"
+            onchange="window.seleccionarCatalogoVIPExistente(this.value)"
+            class="flex-1 min-w-0 w-full text-[11px] font-semibold bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 truncate focus:outline-none focus:border-purple-500">
+            <option value="">— Catálogos VIP —</option>
+          </select>
+          <button type="button" id="btn-generar-catalogo-vip-ia"
+            onclick="window.generarCatalogoVIPDesdeCampanaConIA()"
+            class="shrink-0 bg-purple-600 hover:bg-purple-700 text-white font-black text-[9px] uppercase tracking-wider px-2.5 py-1.5 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1 shadow-sm whitespace-nowrap">
+            <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i>
+            <span>Crear VIP IA</span>
+          </button>
+        </div>
+        <div id="estado-asistente-catalogo-vip"
+          class="text-[10px] font-medium text-slate-500 flex items-center gap-1 min-w-0">
+          <i class="fa-solid fa-circle-info text-[10px] shrink-0"></i>
+          <span class="truncate">Elige un catálogo existente, créalo con IA o deja el enlace vacío/manual.</span>
+        </div>
+      `;
+
+      inputEnlace.insertAdjacentElement("afterend", panel);
+    }
+
+    _poblarSelectorCatalogosVIP("", false);
+  };
+
+  const _observadorLigeroModal = new MutationObserver(() => {
+    const inputEnlace = document.getElementById("nuevo-campana-catalogo");
+    if (
+      inputEnlace &&
+      !document.getElementById("asistente-catalogo-vip-panel")
+    ) {
+      window.prepararAsistenteCatalogoVIP();
+    }
+  });
+
+  if (document.body) {
+    _observadorLigeroModal.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  if (typeof window.inyectarCamposModal === "function") {
+    const _inyectarOriginal = window.inyectarCamposModal;
+    window.inyectarCamposModal = function (...args) {
+      const res = _inyectarOriginal.apply(this, args);
+      setTimeout(() => window.prepararAsistenteCatalogoVIP(), 30);
+      return res;
+    };
+  }
+})();
+
+window.abrirAuditoriaCampana = function (
+  idDoc,
+  destinatarios,
+  cuerpoCodificado,
+  urlAdjunta,
+) {
+  const listaDest = Array.isArray(destinatarios) ? destinatarios : [];
+
+  if (typeof _waTrace === "function") {
+    _waTrace("5. abrirAuditoriaCampana recibio", {
+      idDoc,
+      total: listaDest.length,
+      estados: listaDest.map((d, i) => ({
+        i,
+        nombre: d?.nombre,
+        envioWhatsapp: d?.envioWhatsapp,
+        typoWhtsapp: d?.envioWhtsapp,
+      })),
+    });
+  }
+
+  const modal = document.getElementById("modal-auditoria-boletin");
+  const titulo = document.getElementById("auditoria-campana-titulo");
+  const lista = document.getElementById("lista-destinatarios-auditoria");
+  if (!modal || !lista) return;
+
+  const escapar = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  if (titulo) titulo.innerText = "Destinatarios del Boletín";
+
+  let cuerpoOrig = "";
+  try {
+    cuerpoOrig = decodeURIComponent(cuerpoCodificado || "");
+  } catch (_) {
+    cuerpoOrig = cuerpoCodificado || "";
+  }
+
+  const regMapa =
+    window._mapaHistorialBoletines instanceof Map && idDoc
+      ? window._mapaHistorialBoletines.get(idDoc)
+      : null;
+  const asuntoCampana = regMapa?.asunto || "";
+
+  let btnSig = document.getElementById("btn-siguiente-pendiente-wa");
+  if (!btnSig && lista.parentElement) {
+    btnSig = document.createElement("button");
+    btnSig.id = "btn-siguiente-pendiente-wa";
+    btnSig.type = "button";
+    btnSig.className =
+      "mb-3 w-full h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm";
+    lista.parentElement.insertBefore(btnSig, lista);
+  }
+
+  const actualizarBotonSiguiente = () => {
+    if (!btnSig) return;
+    const pendientesCount = listaDest.filter(
+      (s) =>
+        s &&
+        s.envioWhatsapp !== true &&
+        Boolean(
+          typeof _waDigitosVarius === "function"
+            ? _waDigitosVarius(s.telefono || "")
+            : "",
+        ),
+    ).length;
+
+    btnSig.disabled = pendientesCount === 0;
+    btnSig.innerHTML =
+      pendientesCount > 0
+        ? `<i class="fa-brands fa-whatsapp text-xs"></i> <span>Siguiente Pendiente (${pendientesCount})</span>`
+        : `<i class="fa-solid fa-check-double text-xs"></i> <span>Todos los WhatsApp enviados</span>`;
+  };
+
+  const urlsMap = new Map();
+  lista.innerHTML = "";
+
+  listaDest.forEach((sub, index) => {
+    const nombre = sub?.nombre || "SUSCRIPTOR VIP";
+    const email = sub?.email || "Sin correo";
+    const telRaw = sub?.telefono || "";
+    const enviado = sub?.envioWhatsapp === true;
+    const digitos =
+      typeof _waDigitosVarius === "function" ? _waDigitosVarius(telRaw) : "";
+
+    const textoWa =
+      typeof _waTextoVarius === "function"
+        ? _waTextoVarius({
+            nombre,
+            asunto: asuntoCampana,
+            cuerpo: cuerpoOrig,
+            urlAdjunta,
+            saludo: true,
+          })
+        : cuerpoOrig;
+    const urlWa = digitos
+      ? `https://wa.me/${digitos}?text=${encodeURIComponent(textoWa)}`
+      : "";
+    if (digitos && urlWa) urlsMap.set(index, urlWa);
+
+    const fila = document.createElement("div");
+    fila.id = `fila-suscriptor-${index}`;
+    fila.className = enviado
+      ? "bg-gradient-to-r from-emerald-50/80 to-teal-50/60 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-4 transition-all"
+      : "bg-gradient-to-r from-white via-pink-50/30 to-rose-50/30 border border-pink-200/70 rounded-2xl p-3.5 flex items-center justify-between gap-4 hover:border-pink-300 transition-all shadow-2xs";
+
+    fila.innerHTML = `
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black text-slate-950 uppercase truncate">${escapar(nombre)}</span>
+          <span class="text-[10px] bg-gradient-to-r from-pink-100 to-rose-100 text-rose-700 border border-pink-200 px-2 py-0.5 rounded-full font-black tracking-wider">VIP</span>
+        </div>
+        <span class="text-[11px] text-slate-600 font-medium font-mono block truncate mt-0.5">${escapar(email)}</span>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        ${
+          digitos
+            ? enviado
+              ? `
+                <span class="text-[11px] font-mono text-slate-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-emerald-200/80 shadow-2xs">${escapar(telRaw)}</span>
+                <span class="h-7 px-3 bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-[10px] uppercase tracking-wider rounded-xl flex items-center justify-center gap-1 cursor-default">
+                  <i class="fa-solid fa-check text-[11px] text-emerald-700"></i>
+                  <span>Enviado</span>
+                </span>
+              `
+              : `
+                <span class="text-[11px] font-mono text-slate-700 font-bold bg-white px-2.5 py-1 rounded-lg border border-pink-200/80 shadow-2xs">${escapar(telRaw)}</span>
+                <button type="button" data-index="${index}"
+                  class="btn-enviar-wa h-7 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-60 text-white font-black text-[10px] uppercase tracking-wider rounded-xl shadow-sm shadow-emerald-500/20 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95">
+                  <i class="fa-brands fa-whatsapp text-xs"></i>
+                  <span>Enviar</span>
+                </button>
+              `
+            : `
+              <span class="text-[10px] font-black text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 uppercase tracking-tight">Sin Teléfono</span>
+            `
+        }
+      </div>
+    `;
+
+    const btnEnv = fila.querySelector(".btn-enviar-wa");
+    if (btnEnv && digitos) {
+      btnEnv.addEventListener("click", async () => {
+        if (btnEnv.disabled) return;
+        btnEnv.disabled = true;
+        if (btnSig) btnSig.disabled = true;
+        try {
+          await _waMarcarYGuardarUno(idDoc, listaDest, index, urlWa);
+          actualizarBotonSiguiente();
+          if (typeof _waRenderizarBarraSiguientePendiente === "function") {
+            _waRenderizarBarraSiguientePendiente(
+              idDoc,
+              asuntoCampana,
+              cuerpoOrig,
+              urlAdjunta,
+              listaDest,
+            );
+          }
+        } finally {
+          if (document.body.contains(btnEnv)) {
+            btnEnv.disabled = false;
+          }
+          actualizarBotonSiguiente();
+        }
+      });
+    }
+
+    lista.appendChild(fila);
+  });
+
+  if (btnSig) {
+    btnSig.onclick = async () => {
+      if (btnSig.disabled) return;
+      btnSig.disabled = true;
+      try {
+        const idxPend = listaDest.findIndex(
+          (s) =>
+            s &&
+            s.envioWhatsapp !== true &&
+            Boolean(
+              typeof _waDigitosVarius === "function"
+                ? _waDigitosVarius(s.telefono || "")
+                : "",
+            ),
+        );
+        if (idxPend === -1) return;
+        await _waMarcarYGuardarUno(
+          idDoc,
+          listaDest,
+          idxPend,
+          urlsMap.get(idxPend),
+        );
+        actualizarBotonSiguiente();
+        if (typeof _waRenderizarBarraSiguientePendiente === "function") {
+          _waRenderizarBarraSiguientePendiente(
+            idDoc,
+            asuntoCampana,
+            cuerpoOrig,
+            urlAdjunta,
+            listaDest,
+          );
+        }
+      } finally {
+        actualizarBotonSiguiente();
+      }
+    };
+  }
+
+  actualizarBotonSiguiente();
+
+  if (typeof _waRefrescarContadores === "function") {
+    _waRefrescarContadores(idDoc, listaDest);
+  }
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+};
+
+function marcarComoEnviadoVisual(index) {
+  const fila = document.getElementById(`fila-suscriptor-${index}`);
+  if (!fila) return;
+  fila.className =
+    "bg-gradient-to-r from-emerald-50/80 to-teal-50/60 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-4 transition-all";
+  const btn = fila.querySelector(".btn-enviar-wa");
+  if (btn) {
+    btn.disabled = true;
+    btn.style.pointerEvents = "none";
+    btn.className =
+      "h-7 px-3 bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-[10px] uppercase tracking-wider rounded-xl flex items-center justify-center gap-1 cursor-default";
+    btn.innerHTML = `<i class="fa-solid fa-check text-[11px] text-emerald-700"></i> <span>Enviado</span>`;
+  }
+}
+
+window.marcarComoEnviado = marcarComoEnviadoVisual;
+
+async function actualizarEstadoEnFirestore(
+  idDoc,
+  arrayDestinatariosActualizado,
+) {
+  const _waLog = (etapa, datos) => {
+    console.log(`[WA-DEBUG] ${etapa}:`, datos);
+  };
+
+  if (!idDoc || !Array.isArray(arrayDestinatariosActualizado)) {
+    _waLog("updateDoc omitido por parametros invalidos", {
+      idDoc,
+      esArray: Array.isArray(arrayDestinatariosActualizado),
+    });
+    return false;
+  }
+
+  const firestoreInst =
+    typeof db !== "undefined" && db && db.type === "firestore"
+      ? db
+      : window.db && window.db.type === "firestore"
+        ? window.db
+        : null;
+
+  if (!firestoreInst) {
+    _waLog("error en updateDoc", {
+      idDoc,
+      error: "No se encontró instancia válida de Firestore (db).",
+    });
+    return false;
+  }
+
+  _waLog("antes de updateDoc", {
+    idDoc,
+    estados: arrayDestinatariosActualizado.map((d, i) => ({
+      i,
+      nombre: d?.nombre,
+      envioWhatsapp: d?.envioWhatsapp,
+    })),
+  });
+
+  try {
+    const docRef = doc(firestoreInst, "newsletter_history", idDoc);
+    await updateDoc(docRef, {
+      destinatarios: arrayDestinatariosActualizado,
+    });
+    _waLog("despues de updateDoc ok", {
+      idDoc,
+      totalTrues: arrayDestinatariosActualizado.filter(
+        (d) => d?.envioWhatsapp === true,
+      ).length,
+    });
+    return true;
+  } catch (error) {
+    console.error("❌ Error al actualizar destinatarios en Firestore:", error);
+    _waLog("error en updateDoc", {
+      idDoc,
+      error: error?.message || String(error),
+    });
+    return false;
+  }
+}
