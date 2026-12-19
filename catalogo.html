@@ -155,8 +155,15 @@
           </div>
           <button
             type="button"
-            onclick="window.confirmarPedidoVIPWhatsApp()"
-            class="w-full sm:w-auto px-8 h-14 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[11px] uppercase tracking-widest rounded-2xl shadow-xl transition-all flex items-center justify-center gap-3 cursor-pointer"
+            onclick="
+              console.log(
+                '🖱️ [VIP CLICK] Botón pulsado',
+                typeof window.confirmarPedidoVIPWhatsApp,
+              );
+              window.confirmarPedidoVIPWhatsApp &&
+                window.confirmarPedidoVIPWhatsApp();
+            "
+            ...
           >
             <span>Aceptar Propuesta y Enviar Pedido</span>
           </button>
