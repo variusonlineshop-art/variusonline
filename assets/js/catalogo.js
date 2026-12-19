@@ -675,19 +675,47 @@ async function verificarYRenderizarCatalogoVIP() {
     contenedorVIP.classList.remove("hidden");
   }
 
+  const idCatalogoLimpio = idCatVIP.trim().toLowerCase();
+
   try {
-    const docRef = doc(db, "catalogos_medida", idCatVIP.trim().toLowerCase());
+    const docRef = doc(db, "catalogos_medida", idCatalogoLimpio);
     const snapVIP = await getDoc(docRef);
 
     if (!snapVIP.exists()) {
-      document.getElementById("vipTituloCampana").textContent =
-        "OFERTA NO ENCONTRADA";
-      document.getElementById("vipDescripcion").textContent =
-        "El enlace suministrado es inválido o ha expirado.";
+      desplegarPantallaCaducidadVIP(
+        "OFERTA NO ENCONTRADA",
+        "El enlace suministrado es inválido, ha sido removido o es incorrecto. Verifica la URL con tu asesor, colega.",
+      );
       return;
     }
 
     const dataVIP = snapVIP.data();
+
+    if (
+      dataVIP.status &&
+      String(dataVIP.status).toUpperCase() === "SUSPENDIDO"
+    ) {
+      desplegarPantallaCaducidadVIP(
+        "PROPUESTA EXCLUSIVA CADUCADA",
+        `Estimado cliente de <b>${dataVIP.clienteDestino || "Nuestra Audiencia VIP"}</b>, esta propuesta a medida ha cumplido su tiempo de vigencia en pits o el stock exclusivo ha sido reservado. Por favor, póngase en contacto con su Asesor Comercial de Varius Online para renovar su cotización.`,
+      );
+      return;
+    }
+
+    if (!PRODUCTS || PRODUCTS.length === 0) {
+      console.log(
+        "⏳ [VariUs Online]: Inventario base vacío. Esperando sincronización de red...",
+      );
+      if (typeof fetchAllProductsFromFirestore === "function") {
+        await fetchAllProductsFromFirestore().catch((e) =>
+          console.warn("Error preventivo:", e),
+        );
+      } else if (typeof fetchProducts === "function") {
+        await fetchProducts().catch((e) =>
+          console.warn("Error preventivo:", e),
+        );
+      }
+    }
 
     // 🎨 Aplicar el nuevo estilo de estética visual degradada al contenedor del título
     const bannerCard = document.getElementById("vipBannerCard");
@@ -727,7 +755,10 @@ async function verificarYRenderizarCatalogoVIP() {
     grillaVIP.innerHTML = "";
 
     let totalNetoGeneral = 0;
-    const productosAsignados = dataVIP.productos || [];
+    const productosAsignados = Array.isArray(dataVIP.productos)
+      ? dataVIP.productos
+      : [];
+    const itemsProcesadosVIP = [];
 
     for (const itemVIP of productosAsignados) {
       const idProd = itemVIP.id_producto;
@@ -736,7 +767,7 @@ async function verificarYRenderizarCatalogoVIP() {
 
       let pData = PRODUCTS_BY_ID.get(idProd);
 
-      if (!pData) {
+      if (!pData && idProd) {
         try {
           const prodSnap = await getDoc(doc(db, "product", idProd));
           if (prodSnap.exists()) {
@@ -760,17 +791,22 @@ async function verificarYRenderizarCatalogoVIP() {
         const subtotalFila = precioConDescuento * cantidad;
         totalNetoGeneral += subtotalFila;
 
+        itemsProcesadosVIP.push({
+          id: idProd,
+          nombre: nombreProd,
+          cantidad,
+          precioOriginal: precioBase,
+          descuento,
+        });
+
         const cardItem = document.createElement("div");
-        // Añadimos cursor-pointer y evento de clic para abrir el detalle del producto
         cardItem.className =
           "bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between gap-4 hover:border-purple-300 hover:shadow-md transition-all cursor-pointer group";
 
-        // Asignar el evento para abrir el modal de detalle del producto existente en la tienda
         cardItem.onclick = () => {
           if (typeof window.openProductModal === "function") {
             window.openProductModal(pData);
           } else {
-            // Respaldo por si la función modal está estructurada diferente
             window.location.href = `producto.html?id=${idProd}`;
           }
         };
@@ -800,6 +836,16 @@ async function verificarYRenderizarCatalogoVIP() {
 
     const totalEl = document.getElementById("vipTotalNeto");
     if (totalEl) totalEl.textContent = formatCurrency(totalNetoGeneral);
+
+    window.datosCatalogoVipActivo = {
+      id: idCatalogoLimpio,
+      clienteDestino: dataVIP.clienteDestino || "",
+      tituloCatalogo: dataVIP.tituloCatalogo || "",
+      telefonoEmisor: dataVIP.telefonoEmisor || "",
+      emisorUid: dataVIP.emisorUid || "",
+      itemsProcesados: itemsProcesadosVIP,
+      totalFinalCalculated: totalNetoGeneral,
+    };
 
     window.datosPropuestaActualVIP = {
       cliente: dataVIP.clienteDestino,
@@ -1017,6 +1063,216 @@ document.addEventListener("click", function (event) {
     }
   }
 });
+
+function desplegarPantallaCaducidadVIP(titulo, mensaje) {
+  const contenedorVIP = document.getElementById("contenedorCatalogoVIP");
+  if (!contenedorVIP) return;
+
+  contenedorVIP.innerHTML = `
+        <div class="bg-slate-950 rounded-[2.5rem] p-8 md:p-10 text-center border border-slate-900 shadow-2xl relative overflow-hidden w-[92%] max-w-xl mx-auto my-12 animate-in fade-in zoom-in-95 duration-300 subpixel-antialiased">
+            <div class="absolute -left-10 -bottom-10 w-40 h-40 bg-rose-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="w-16 h-16 bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-6 border border-rose-500/20 shadow-inner">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+
+            <h1 class="text-sm md:text-base font-black uppercase tracking-widest text-rose-400 font-sans">${titulo}</h1>
+
+            <p class="text-slate-400 font-medium text-[11px] leading-relaxed mt-4 normal-case font-sans border-t border-slate-900 pt-4 px-2">
+                ${mensaje}
+            </p>
+
+            <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full px-2">
+
+                <a href="${window.location.protocol}//${window.location.host}${window.location.pathname}"
+                   class="w-full sm:flex-1 inline-flex h-10 px-5 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[9px] uppercase tracking-widest rounded-xl transition-all active:scale-95 items-center justify-center border border-indigo-500 shadow-[0_4px_20px_rgba(79,70,229,0.2)] no-underline">
+                    <i class="fa-solid fa-store mr-2 text-[10px]"></i>
+                    Ver Catálogo Público
+                </a>
+
+                <a href="mailto:soporte@variusonline.com"
+                   class="w-full sm:flex-1 inline-flex h-10 px-5 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-[9px] uppercase tracking-widest rounded-xl transition-all active:scale-95 items-center justify-center border border-slate-800 shadow-md no-underline">
+                    <i class="fa-solid fa-headset mr-2 text-[10px]"></i>
+                    Contactar Asesor
+                </a>
+
+            </div>
+        </div>
+    `;
+}
+
+window.confirmarPedidoVIPWhatsApp = async function () {
+  console.log("🟢 [VIP STEP 1] Entró a confirmarPedidoVIPWhatsApp", {
+    tieneActivo: Boolean(window.datosCatalogoVipActivo),
+    tienePropuesta: Boolean(window.datosPropuestaActualVIP),
+    idUrl: new URLSearchParams(window.location.search).get("id"),
+  });
+
+  const catalogoActivo =
+    typeof window.datosCatalogoVipActivo !== "undefined" &&
+    window.datosCatalogoVipActivo
+      ? window.datosCatalogoVipActivo
+      : window.datosPropuestaActualVIP || null;
+
+  if (!catalogoActivo) {
+    alert("⚠️ Error en pits: No se han cargado los datos del catálogo activo.");
+    return;
+  }
+
+  const TELEFONO_RESPALDO_EMPRESA = "584125035325";
+
+  const _normalizarTelefonoWA = (rawTel = "", codigoPaisDefecto = "58") => {
+    let digitos = String(rawTel || "").replace(/\D+/g, "");
+    if (!digitos) return "";
+
+    if (digitos.startsWith("0") && digitos.length === 11) {
+      digitos = `${codigoPaisDefecto}${digitos.slice(1)}`;
+    } else if (digitos.length === 10) {
+      digitos = `${codigoPaisDefecto}${digitos}`;
+    }
+
+    return digitos;
+  };
+
+  const _extraerTelefonoDeObjeto = (obj = {}) => {
+    if (!obj || typeof obj !== "object") return "";
+    const candidatos = [
+      obj.telefonoEmisor,
+      obj.whatsappEncargado,
+      obj.telefonoUsuario,
+      obj.telefonoOperador,
+      obj.creadoPorTelefono,
+      obj.usuarioTelefono,
+      obj.phone,
+    ];
+    for (const val of candidatos) {
+      const normalizado = _normalizarTelefonoWA(val);
+      if (normalizado) return normalizado;
+    }
+    return "";
+  };
+
+  const cliente = String(
+    catalogoActivo.clienteDestino || catalogoActivo.cliente || "CLIENTE VIP",
+  ).toUpperCase();
+
+  const campana = String(
+    catalogoActivo.tituloCatalogo ||
+      catalogoActivo.titulo ||
+      "PROPUESTA COMERCIAL",
+  ).toUpperCase();
+
+  const totalFinal = Number(
+    catalogoActivo.totalFinalCalculated ?? catalogoActivo.total ?? 0,
+  );
+
+  let telefonoDestino = _extraerTelefonoDeObjeto(catalogoActivo);
+
+  // 1. Incrementar contador de aceptaciones en catalogos_medida (y recuperar teléfono si hace falta)
+  try {
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const idCatalogoRaw = String(
+      catalogoActivo.id ||
+        catalogoActivo.slug ||
+        catalogoActivo.idEnlaceCorto ||
+        catalogoActivo.idLink ||
+        paramsUrl.get("id") ||
+        "",
+    )
+      .trim()
+      .toLowerCase();
+
+    if (idCatalogoRaw && db) {
+      const refCatalogo = doc(db, "catalogos_medida", idCatalogoRaw);
+
+      if (!telefonoDestino) {
+        const snapDoc = await getDoc(refCatalogo);
+        if (snapDoc.exists()) {
+          telefonoDestino = _extraerTelefonoDeObjeto(snapDoc.data() || {});
+        }
+      }
+
+      console.log("🟡 [VIP STEP 2] Actualizando catalogos_medida", {
+        idCatalogoRaw,
+        telefonoDestino,
+      });
+
+      await updateDoc(refCatalogo, {
+        aceptacionesCount: increment(1),
+        ultimaAceptacion: serverTimestamp(),
+      });
+
+      console.log("🟢 [VIP STEP 3] updateDoc OK -> aceptacionesCount +1", {
+        idCatalogoRaw,
+      });
+    }
+  } catch (errContador) {
+    console.warn(
+      "⚠️ [VariUs VIP]: No se pudo actualizar el contador de aceptaciones:",
+      errContador,
+    );
+  }
+
+  // 2. Armar mensaje y abrir contacto vía wa.me hacia el usuario encargado (o respaldo)
+  let textoCrudo = `*👑 VARIUS — ONLINE *\n`;
+  textoCrudo += `*⚡ PROPUESTA CORPORATIVA ACEPTADA*\n\n`;
+  textoCrudo += `----------------------------------------------\n`;
+  textoCrudo += `*🏢 CLIENTE:* ${cliente}\n`;
+  textoCrudo += `*💼 CAMPAÑA:* ${campana}\n`;
+  textoCrudo += `----------------------------------------------\n\n`;
+
+  if (
+    catalogoActivo.itemsProcesados &&
+    Array.isArray(catalogoActivo.itemsProcesados)
+  ) {
+    textoCrudo += `*📦 DESGLOSE DE SOLICITUD:*\n`;
+
+    catalogoActivo.itemsProcesados.forEach((p, index) => {
+      const nombreArticulo = String(
+        p.nombre || p.titulo || p.name || "Hardware Varius",
+      ).toUpperCase();
+      const cantidad = Number(p.cantidad || 1);
+      const precioOriginal = Number(p.precioOriginal || p.precio || 0);
+      const descuento = Number(p.descuento || 0);
+
+      const factorDescuento = descuento / 100;
+      const precioConDesc = precioOriginal * (1 - factorDescuento);
+      const subtotal = precioConDesc * cantidad;
+
+      textoCrudo += `${index + 1}. *${nombreArticulo}*\n`;
+      textoCrudo += `    🔹 Cantidad: ${cantidad} und.\n`;
+      if (descuento > 0) {
+        textoCrudo += `    🔹 Tarifa VIP: $${precioConDesc.toFixed(2)} (-${descuento}% OFF)\n`;
+      } else {
+        textoCrudo += `    🔹 Tarifa: $${precioConDesc.toFixed(2)}\n`;
+      }
+      textoCrudo += `    🔹 Subtotal: $${subtotal.toFixed(2)}\n\n`;
+    });
+
+    textoCrudo += `----------------------------------------------\n`;
+  }
+
+  textoCrudo += `*💰 INVERSIÓN TOTAL COTIZADA: $ ${totalFinal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*\n`;
+  textoCrudo += `----------------------------------------------\n\n`;
+  textoCrudo += `📢 _A la espera de los datos de facturación e instrucciones de despacho desde el panel de administración._`;
+
+  const numeroTelefono = telefonoDestino || TELEFONO_RESPALDO_EMPRESA;
+  const urlFinal = `https://wa.me/${numeroTelefono}?text=${encodeURIComponent(textoCrudo)}`;
+
+  console.log("🚀 [VIP STEP 4] URL wa.me lista", {
+    numeroTelefono,
+    urlFinal,
+  });
+
+  const nuevaPestana = window.open(urlFinal, "_blank");
+  if (
+    !nuevaPestana ||
+    nuevaPestana.closed ||
+    typeof nuevaPestana.closed === "undefined"
+  ) {
+    window.location.href = urlFinal;
+  }
+};
 
 window.procesarSuscripcionPublicaModal = async function (event) {
   if (event) event.preventDefault();
